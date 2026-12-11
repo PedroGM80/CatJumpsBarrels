@@ -51,8 +51,8 @@ object GameColors {
 @Composable
 fun GameRenderer(state: GameState, modifier: Modifier = Modifier) {
     Box(modifier = modifier) {
-        // Fondo estático: no depende del estado, Compose lo omite al recomponer.
-        GameBackground()
+        // Fondo: solo se recompone cuando cambia la ambientación (al cambiar de nivel).
+        GameBackground(ambient = Color(state.design.ambientColor))
         GameCanvas(state)
         // El HUD solo recibe valores simples: se recompone únicamente cuando cambian.
         HUD(score = state.score, highScore = state.highScore, level = state.level, lives = state.lives)
@@ -63,14 +63,14 @@ fun GameRenderer(state: GameState, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun GameBackground() {
+private fun GameBackground(ambient: Color) {
     Image(
         painter = painterResource(Res.drawable.background_industrial),
         contentDescription = "Background",
         modifier = Modifier.fillMaxSize(),
         contentScale = ContentScale.Crop
     )
-    Box(modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.3f)))
+    Box(modifier = Modifier.fillMaxSize().background(ambient))
 }
 
 @Composable
@@ -81,6 +81,12 @@ private fun GameCanvas(state: GameState) {
     val textMeasurer = rememberTextMeasurer()
     val popupStyle = remember {
         TextStyle(color = GameColors.textScore, fontSize = 18.sp, fontWeight = FontWeight.Bold, fontFamily = GameFonts.GameFont)
+    }
+    val bannerStyle = remember {
+        TextStyle(color = GameColors.textScore, fontSize = 44.sp, fontWeight = FontWeight.Bold, fontFamily = GameFonts.GameFont)
+    }
+    val subtitleStyle = remember {
+        TextStyle(color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold, fontFamily = GameFonts.GameFont)
     }
 
     val catAnimations = if (AnimationProvider.isLoaded()) AnimationProvider.getCatAnimations() else emptyMap()
@@ -102,11 +108,14 @@ private fun GameCanvas(state: GameState) {
             state.ladders.forEach { drawLadder(it, ironTexturePainter) }
             drawDonkeyKong(state.enemy, bossAnimations, barrelEmptyBitmap)
             drawPrincess(state.winObjetive, barrelFishPainter)
+            state.powerUp?.let { drawGoldenFish(it) }
             state.barrels.forEach { drawBarrel(it) }
+            if (state.isPowered) drawPowerAura(state.player, state.poweredUntil)
             drawPlayer(state.player, catAnimations)
             state.particles.forEach { drawParticle(it) }
             state.lastScorePopup?.let { drawScorePopup(it, textMeasurer, popupStyle) }
         }
+        drawLevelBanner(state, textMeasurer, bannerStyle, subtitleStyle)
     }
 }
 
@@ -352,6 +361,56 @@ private fun DrawScope.drawScorePopup(popup: ScorePopup, textMeasurer: TextMeasur
     // Sombra y texto: antes solo se dibujaba la sombra y no se veían los puntos.
     drawText(textMeasurer, text, topLeft = topLeft + Offset(1.5f, 1.5f), style = style.copy(color = Color.Black.copy(alpha = alpha * 0.6f)))
     drawText(textMeasurer, text, topLeft = topLeft, style = style.copy(color = style.color.copy(alpha = alpha)))
+}
+
+/** Pez dorado flotando con un brillo que late. */
+private fun DrawScope.drawGoldenFish(powerUp: PowerUp) {
+    val t = currentTimeMillis() / 1000f
+    val bob = kotlin.math.sin(t * 4f) * 3f
+    val s = powerUp.size
+    val cx = powerUp.position.x + s / 2
+    val cy = powerUp.position.y + s / 2 + bob
+    val glow = 0.25f + 0.15f * kotlin.math.sin(t * 6f)
+    drawCircle(GameColors.textScore.copy(alpha = glow), radius = s * 0.9f, center = Offset(cx, cy))
+    // Cuerpo
+    drawOval(GameColors.textScore, topLeft = Offset(cx - s * 0.45f, cy - s * 0.25f), size = Size(s * 0.7f, s * 0.5f))
+    // Cola
+    val tail = androidx.compose.ui.graphics.Path().apply {
+        moveTo(cx + s * 0.2f, cy)
+        lineTo(cx + s * 0.5f, cy - s * 0.25f)
+        lineTo(cx + s * 0.5f, cy + s * 0.25f)
+        close()
+    }
+    drawPath(tail, Color(0xFFFFA000))
+    // Ojo
+    drawCircle(Color(0xFF3E2723), radius = s * 0.06f, center = Offset(cx - s * 0.28f, cy - s * 0.05f))
+}
+
+/** Aura dorada alrededor del gato mientras dura el pez; parpadea cuando va a acabarse. */
+private fun DrawScope.drawPowerAura(player: Player, poweredUntil: Long) {
+    val remaining = poweredUntil - currentTimeMillis()
+    if (remaining < 1500 && (remaining / 120) % 2 == 0L) return
+    val c = Offset(player.position.x + player.size / 2, player.position.y + player.size / 2)
+    drawCircle(GameColors.textScore.copy(alpha = 0.35f), radius = player.size * 0.75f, center = c)
+    drawCircle(GameColors.textScore.copy(alpha = 0.8f), radius = player.size * 0.75f, center = c, style = Stroke(width = 2f))
+}
+
+/** Cartel "LEVEL N" con el nombre del escenario al empezar cada nivel. */
+private fun DrawScope.drawLevelBanner(
+    state: GameState,
+    textMeasurer: TextMeasurer,
+    titleStyle: TextStyle,
+    subtitleStyle: TextStyle,
+) {
+    val elapsed = currentTimeMillis() - state.levelStartedAt
+    if (state.levelStartedAt == 0L || elapsed > GameConstants.LEVEL_BANNER_MS) return
+    val fade = 1f - (elapsed.toFloat() / GameConstants.LEVEL_BANNER_MS).let { if (it < 0.7f) 0f else (it - 0.7f) / 0.3f }
+    val title = textMeasurer.measure("LEVEL ${state.level}", titleStyle.copy(color = titleStyle.color.copy(alpha = fade)))
+    val subtitle = textMeasurer.measure(state.design.name, subtitleStyle.copy(color = subtitleStyle.color.copy(alpha = fade)))
+    val top = size.height * 0.4f
+    drawRect(Color.Black.copy(alpha = 0.45f * fade), topLeft = Offset(0f, top - 16f), size = Size(size.width, title.size.height + subtitle.size.height + 40f))
+    drawText(title, topLeft = Offset((size.width - title.size.width) / 2, top))
+    drawText(subtitle, topLeft = Offset((size.width - subtitle.size.width) / 2, top + title.size.height + 8f))
 }
 
 private fun DrawScope.drawHeart(color: Color) {

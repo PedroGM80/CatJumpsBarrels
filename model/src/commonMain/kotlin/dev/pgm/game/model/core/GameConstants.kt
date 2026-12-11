@@ -157,6 +157,18 @@ object GameConstants {
     /** Puntos bonus por completar el nivel */
     const val POINTS_WIN = 1000
 
+    /** Puntos por coger el pez dorado. */
+    const val POINTS_POWER_UP = 100
+
+    /** Puntos por romper un barril con el pez dorado activo. */
+    const val POINTS_SMASH_BARREL = 300
+
+    /** Duración del pez dorado. */
+    const val POWER_UP_DURATION_MS = 6000L
+
+    /** Tiempo que se muestra el cartel "LEVEL N" al empezar un nivel. */
+    const val LEVEL_BANNER_MS = 2200L
+
     // ========== Animación y Efectos ==========
 
     /** Duración de cada frame de animación en segundos */

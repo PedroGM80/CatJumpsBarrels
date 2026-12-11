@@ -327,32 +327,22 @@ class GameViewModelComplete(
         val playerInWinZone = playerHitbox.overlaps(winZone)
 
         return if (playerInWinZone) {
-            // Incrementar nivel y puntos, resetear al jugador
             val newLevel = state.level + 1
             val newScore = state.score + GameConstants.POINTS_WIN
 
             // Resetear spawn de barriles
             spawnBarrelUseCase.reset()
 
-            // Volver al inicio (plataforma 0)
-            val startPlatform = state.platforms[0]
-            val playerY = startPlatform.getYAt(GameConstants.PLAYER_START_X) - GameConstants.PLAYER_SIZE
-
             // Sonido de victoria
             onPlaySound?.invoke(SoundEvent.WIN)
 
-            state.copy(
-                level = newLevel,
+            // Nuevo nivel con su propio diseño; se conservan puntos, récord y vidas
+            val next = GameState.initial(state.screenSize, newLevel)
+            next.copy(
                 score = newScore,
                 highScore = maxOf(state.highScore, newScore),
-                barrels = emptyList(), // Limpiar todos los barriles
-                player = state.player.copy(
-                    position = androidx.compose.ui.geometry.Offset(GameConstants.PLAYER_START_X, playerY),
-                    velocity = androidx.compose.ui.geometry.Offset.Zero,
-                    state = PlayerState.IDLE,
-                    isOnGround = true,
-                    isClimbing = false,
-                    animationFrame = 0,
+                lives = state.lives,
+                player = next.player.copy(
                     invincibleUntil = Clock.System.now().toEpochMilliseconds() + GameConstants.INVINCIBILITY_TIME
                 )
             )

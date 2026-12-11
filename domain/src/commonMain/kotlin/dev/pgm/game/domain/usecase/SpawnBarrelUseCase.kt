@@ -20,7 +20,7 @@ class SpawnBarrelUseCase {
 
         // Si el Boss está en IDLE, verificar si es tiempo de iniciar un nuevo lanzamiento
         if (boss.state == BossState.IDLE) {
-            if (currentTime - lastSpawnTime < GameConstants.BARREL_SPAWN_INTERVAL) {
+            if (currentTime - lastSpawnTime < state.design.spawnIntervalMs) {
                 return state
             }
 

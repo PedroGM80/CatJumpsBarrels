@@ -22,21 +22,21 @@ class CheckCollisionsUseCase(
 
     operator fun invoke(state: GameState): GameState {
         if (state.player.state == PlayerState.DEAD) return state
+
+        // El pez dorado se puede coger aunque el gato sea invencible tras reaparecer
+        val afterPowerUp = collectPowerUp(state)
+        if (afterPowerUp !== state) return afterPowerUp
+
+        // Con el pez dorado activo, los barriles que toca se rompen
+        if (state.isPowered) return smashTouchedBarrel(state)
+
         if (state.player.isInvincible) return state // No colisión si es invencible
 
         // Usar hitbox reducida del jugador para colisión más precisa
         val playerHitbox = state.player.hitbox
 
         for (barrel in state.barrels) {
-            // Hitbox reducida del barril para mejor jugabilidad
-            val barrelHitbox = GameRect(
-                barrel.position.x + 2f,
-                barrel.position.y + 2f,
-                barrel.size - 4f,
-                barrel.size - 4f
-            )
-
-            if (!playerHitbox.overlaps(barrelHitbox)) continue
+            if (!playerHitbox.overlaps(barrelHitbox(barrel))) continue
 
             // Verificar si el jugador saltó sobre el barril
             // Solo cuenta si está cayendo desde arriba
@@ -52,6 +52,36 @@ class CheckCollisionsUseCase(
 
         return state
     }
+
+    private fun collectPowerUp(state: GameState): GameState {
+        val powerUp = state.powerUp ?: return state
+        if (!state.player.hitbox.overlaps(powerUp.hitbox)) return state
+        return state.copy(
+            powerUp = null,
+            poweredUntil = timeProvider.currentTimeMillis() + GameConstants.POWER_UP_DURATION_MS,
+            score = state.score + GameConstants.POINTS_POWER_UP,
+            lastScorePopup = ScorePopup(powerUp.position, GameConstants.POINTS_POWER_UP),
+        )
+    }
+
+    private fun smashTouchedBarrel(state: GameState): GameState {
+        val playerHitbox = state.player.hitbox
+        val barrel = state.barrels.firstOrNull { playerHitbox.overlaps(barrelHitbox(it)) } ?: return state
+        return state.copy(
+            score = state.score + GameConstants.POINTS_SMASH_BARREL,
+            barrels = state.barrels.filter { it !== barrel },
+            particles = state.particles + particleFactory.createParticles(
+                barrel.position.x + barrel.size / 2,
+                barrel.position.y + barrel.size / 2,
+                ParticleFactory.ParticleType.BARREL_DESTROYED
+            ),
+            lastScorePopup = ScorePopup(barrel.position, GameConstants.POINTS_SMASH_BARREL),
+        )
+    }
+
+    /** Hitbox reducida del barril para que las colisiones sean justas. */
+    private fun barrelHitbox(barrel: Barrel) =
+        GameRect(barrel.position.x + 2f, barrel.position.y + 2f, barrel.size - 4f, barrel.size - 4f)
 
     private fun canJumpOverBarrel(player: dev.pgm.game.model.entities.Player, barrel: Barrel): Boolean {
         // Solo puede saltar sobre el barril si está cayendo desde arriba
