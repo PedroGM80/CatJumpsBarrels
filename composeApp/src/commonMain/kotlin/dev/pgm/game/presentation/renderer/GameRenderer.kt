@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -17,7 +18,10 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -46,75 +50,81 @@ object GameColors {
 
 @Composable
 fun GameRenderer(state: GameState, modifier: Modifier = Modifier) {
-    val barrelFishPainter = painterResource(Res.drawable.barrel_fish)
-    val platformPainter = painterResource(Res.drawable.platform)
-    val ironTexturePainter = painterResource(Res.drawable.iron_texture)
-
-    val catAnimations = if (AnimationProvider.isLoaded()) AnimationProvider.getCatAnimations() else emptyMap()
-    val bossAnimations = if (AnimationProvider.isLoaded()) AnimationProvider.getBossAnimations() else emptyMap()
-    val barrelEmptyBitmap = if (AnimationProvider.isLoaded()) AnimationProvider.getBarrelEmptyBitmap() else null
-
     Box(modifier = modifier) {
-        Image(
-            painter = painterResource(Res.drawable.background_industrial),
-            contentDescription = "Background",
-            modifier = Modifier.fillMaxSize(),
-            contentScale = ContentScale.Crop
-        )
-        
-        Box(modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.3f)))
-        
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val screenWidth = size.width
-            val screenHeight = size.height
-            val levelWidth = GameConstants.LEVEL_WIDTH
-            val levelHeight = GameConstants.LEVEL_HEIGHT
-
-            val scaleX = screenWidth / levelWidth
-            val scaleY = screenHeight / levelHeight
-            val scale = minOf(scaleX, scaleY)
-
-            val scaledWidth = levelWidth * scale
-            val scaledHeight = levelHeight * scale
-            val offsetX = (screenWidth - scaledWidth) / 2f
-            val offsetY = (screenHeight - scaledHeight) / 2f
-
-            withTransform({
-                translate(left = offsetX, top = offsetY)
-                scale(scaleX = scale, scaleY = scale, pivot = Offset.Zero)
-            }) {
-                state.platforms.forEach { drawPlatform(it, platformPainter) }
-                state.ladders.forEach { drawLadder(it, ironTexturePainter) }
-                drawDonkeyKong(state.enemy, bossAnimations, barrelEmptyBitmap)
-                drawPrincess(state.winObjetive, barrelFishPainter)
-                state.barrels.forEach { drawBarrel(it) }
-                drawPlayer(state.player, catAnimations)
-                state.particles.forEach { drawParticle(it) }
-                state.lastScorePopup?.let { drawScorePopup(it) }
-            }
-        }
-        HUD(state)
-        if (state.isGameOver) GameOverScreen(state)
-        if (state.isWon) WinScreen(state)
+        // Fondo estático: no depende del estado, Compose lo omite al recomponer.
+        GameBackground()
+        GameCanvas(state)
+        // El HUD solo recibe valores simples: se recompone únicamente cuando cambian.
+        HUD(score = state.score, highScore = state.highScore, level = state.level, lives = state.lives)
+        if (state.isGameOver) GameOverScreen(state.score)
+        if (state.isWon) WinScreen(state.score)
         if (state.isPaused) PauseScreen()
     }
 }
 
 @Composable
-private fun BoxScope.HUD(state: GameState) {
+private fun GameBackground() {
+    Image(
+        painter = painterResource(Res.drawable.background_industrial),
+        contentDescription = "Background",
+        modifier = Modifier.fillMaxSize(),
+        contentScale = ContentScale.Crop
+    )
+    Box(modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.3f)))
+}
+
+@Composable
+private fun GameCanvas(state: GameState) {
+    val barrelFishPainter = painterResource(Res.drawable.barrel_fish)
+    val platformPainter = painterResource(Res.drawable.platform)
+    val ironTexturePainter = painterResource(Res.drawable.iron_texture)
+    val textMeasurer = rememberTextMeasurer()
+    val popupStyle = remember {
+        TextStyle(color = GameColors.textScore, fontSize = 18.sp, fontWeight = FontWeight.Bold, fontFamily = GameFonts.GameFont)
+    }
+
+    val catAnimations = if (AnimationProvider.isLoaded()) AnimationProvider.getCatAnimations() else emptyMap()
+    val bossAnimations = if (AnimationProvider.isLoaded()) AnimationProvider.getBossAnimations() else emptyMap()
+    val barrelEmptyBitmap = if (AnimationProvider.isLoaded()) AnimationProvider.getBarrelEmptyBitmap() else null
+
+    Canvas(modifier = Modifier.fillMaxSize()) {
+        val levelWidth = GameConstants.LEVEL_WIDTH
+        val levelHeight = GameConstants.LEVEL_HEIGHT
+        val scale = minOf(size.width / levelWidth, size.height / levelHeight)
+        val offsetX = (size.width - levelWidth * scale) / 2f
+        val offsetY = (size.height - levelHeight * scale) / 2f
+
+        withTransform({
+            translate(left = offsetX, top = offsetY)
+            scale(scaleX = scale, scaleY = scale, pivot = Offset.Zero)
+        }) {
+            state.platforms.forEach { drawPlatform(it, platformPainter) }
+            state.ladders.forEach { drawLadder(it, ironTexturePainter) }
+            drawDonkeyKong(state.enemy, bossAnimations, barrelEmptyBitmap)
+            drawPrincess(state.winObjetive, barrelFishPainter)
+            state.barrels.forEach { drawBarrel(it) }
+            drawPlayer(state.player, catAnimations)
+            state.particles.forEach { drawParticle(it) }
+            state.lastScorePopup?.let { drawScorePopup(it, textMeasurer, popupStyle) }
+        }
+    }
+}
+
+@Composable
+private fun BoxScope.HUD(score: Int, highScore: Int, level: Int, lives: Int) {
     val hudStyle = TextStyle(fontWeight = FontWeight.Bold, fontFamily = GameFonts.GameFont)
     Column(modifier = Modifier.align(Alignment.TopStart).padding(GameConstants.HUD_PADDING.dp)) {
         Text("SCORE", style = hudStyle.copy(color = GameColors.textPrimary.copy(alpha = 0.7f), fontSize = GameConstants.HUD_SCORE_TITLE_SIZE.sp))
-        Text("${state.score}".padStart(6, '0'), style = hudStyle.copy(color = GameColors.textScore, fontSize = GameConstants.HUD_SCORE_VALUE_SIZE.sp))
+        Text("$score".padStart(6, '0'), style = hudStyle.copy(color = GameColors.textScore, fontSize = GameConstants.HUD_SCORE_VALUE_SIZE.sp))
         Spacer(modifier = Modifier.height(GameConstants.HUD_SPACER_HEIGHT.dp))
         Text("HIGH", style = hudStyle.copy(color = GameColors.textPrimary.copy(alpha = 0.7f), fontSize = GameConstants.HUD_SCORE_TITLE_SIZE.sp))
-        Text("${state.highScore}".padStart(6, '0'), style = hudStyle.copy(color = GameColors.textPrimary, fontSize = GameConstants.HUD_HIGH_SCORE_VALUE_SIZE.sp))
+        Text("$highScore".padStart(6, '0'), style = hudStyle.copy(color = GameColors.textPrimary, fontSize = GameConstants.HUD_HIGH_SCORE_VALUE_SIZE.sp))
     }
     Column(modifier = Modifier.align(Alignment.TopEnd).padding(GameConstants.HUD_PADDING.dp), horizontalAlignment = Alignment.End) {
-        Text("LEVEL ${state.level}", style = hudStyle.copy(color = GameColors.textPrimary, fontSize = GameConstants.HUD_LEVEL_TEXT_SIZE.sp))
+        Text("LEVEL $level", style = hudStyle.copy(color = GameColors.textPrimary, fontSize = GameConstants.HUD_LEVEL_TEXT_SIZE.sp))
         Spacer(modifier = Modifier.height(GameConstants.HUD_SPACER_HEIGHT.dp))
         Row {
-            repeat(state.lives) {
+            repeat(lives) {
                 Canvas(modifier = Modifier.size(GameConstants.HUD_LIVES_TEXT_SIZE.dp)) {
                     drawHeart(GameColors.textLives)
                 }
@@ -139,24 +149,24 @@ private fun BoxScope.HUD(state: GameState) {
 }
 
 @Composable
-private fun BoxScope.GameOverScreen(state: GameState) {
+private fun BoxScope.GameOverScreen(score: Int) {
     val screenStyle = TextStyle(fontWeight = FontWeight.Bold, fontFamily = GameFonts.GameFont)
     Column(modifier = Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
         Text("GAME OVER", style = screenStyle.copy(color = GameColors.textGameOver, fontSize = GameConstants.GAMEOVER_TITLE_SIZE.sp))
         Spacer(modifier = Modifier.height(16.dp))
-        Text("Final Score: ${state.score}", style = screenStyle.copy(color = GameColors.textScore, fontSize = GameConstants.GAMEOVER_SCORE_SIZE.sp))
+        Text("Final Score: $score", style = screenStyle.copy(color = GameColors.textScore, fontSize = GameConstants.GAMEOVER_SCORE_SIZE.sp))
         Spacer(modifier = Modifier.height(24.dp))
         Text("Press R to Restart", style = screenStyle.copy(color = GameColors.textPrimary.copy(alpha = 0.8f), fontSize = GameConstants.GAMEOVER_RESTART_SIZE.sp))
     }
 }
 
 @Composable
-private fun BoxScope.WinScreen(state: GameState) {
+private fun BoxScope.WinScreen(score: Int) {
     val screenStyle = TextStyle(fontWeight = FontWeight.Bold, fontFamily = GameFonts.GameFont)
     Column(modifier = Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
         Text("YOU WIN!", style = screenStyle.copy(color = GameColors.textWin, fontSize = GameConstants.WIN_TITLE_SIZE.sp))
         Spacer(modifier = Modifier.height(16.dp))
-        Text("Score: ${state.score}", style = screenStyle.copy(color = GameColors.textScore, fontSize = GameConstants.WIN_SCORE_SIZE.sp))
+        Text("Score: $score", style = screenStyle.copy(color = GameColors.textScore, fontSize = GameConstants.WIN_SCORE_SIZE.sp))
         Spacer(modifier = Modifier.height(24.dp))
         Text("Press R to Play Again", style = screenStyle.copy(color = GameColors.textPrimary.copy(alpha = 0.8f), fontSize = 18.sp))
     }
@@ -332,14 +342,16 @@ private fun DrawScope.drawParticle(particle: Particle) {
     drawCircle(color = baseColor.copy(alpha = combinedAlpha), radius = particle.size * particle.alpha, center = particle.position)
 }
 
-private fun DrawScope.drawScorePopup(popup: ScorePopup) {
-    val currentTime = currentTimeMillis()
-    val elapsed = currentTime - popup.createdAt
-    val yOffset = elapsed.toFloat() * GameConstants.SCORE_POPUP_Y_SPEED
-    val alpha = 1f - (elapsed.toFloat() / GameConstants.SCORE_POPUP_LIFETIME_MS.toFloat())
-    if (alpha > 0f) {
-        drawCircle(color = Color.Black.copy(alpha = alpha * 0.25f), radius = 8f, center = Offset(popup.position.x + 2f, popup.position.y - yOffset + 2f))
-    }
+private fun DrawScope.drawScorePopup(popup: ScorePopup, textMeasurer: TextMeasurer, style: TextStyle) {
+    val elapsed = (currentTimeMillis() - popup.createdAt).toFloat()
+    val alpha = 1f - elapsed / GameConstants.SCORE_POPUP_LIFETIME_MS
+    if (alpha <= 0f) return
+    val yOffset = elapsed * GameConstants.SCORE_POPUP_Y_SPEED
+    val topLeft = Offset(popup.position.x, popup.position.y - yOffset - 20f)
+    val text = "+${popup.points}"
+    // Sombra y texto: antes solo se dibujaba la sombra y no se veían los puntos.
+    drawText(textMeasurer, text, topLeft = topLeft + Offset(1.5f, 1.5f), style = style.copy(color = Color.Black.copy(alpha = alpha * 0.6f)))
+    drawText(textMeasurer, text, topLeft = topLeft, style = style.copy(color = style.color.copy(alpha = alpha)))
 }
 
 private fun DrawScope.drawHeart(color: Color) {
