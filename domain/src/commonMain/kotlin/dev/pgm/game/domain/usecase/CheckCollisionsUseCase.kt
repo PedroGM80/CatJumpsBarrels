@@ -1,7 +1,6 @@
 package dev.pgm.game.domain.usecase
 
 import dev.pgm.game.domain.factory.ParticleFactory
-import dev.pgm.game.domain.services.TimeProvider
 import dev.pgm.game.model.core.GameConstants
 import dev.pgm.game.model.core.GameState
 import dev.pgm.game.model.entities.Barrel
@@ -17,7 +16,6 @@ import dev.pgm.game.model.utils.ScorePopup
  */
 class CheckCollisionsUseCase(
     private val particleFactory: ParticleFactory,
-    private val timeProvider: TimeProvider
 ) {
 
     operator fun invoke(state: GameState): GameState {
@@ -30,7 +28,7 @@ class CheckCollisionsUseCase(
         // Con el pez dorado activo, los barriles que toca se rompen
         if (state.isPowered) return smashTouchedBarrel(state)
 
-        if (state.player.isInvincible) return state // No colisión si es invencible
+        if (state.isPlayerInvincible) return state // No colisión si es invencible
 
         // Usar hitbox reducida del jugador para colisión más precisa
         val playerHitbox = state.player.hitbox
@@ -58,9 +56,9 @@ class CheckCollisionsUseCase(
         if (!state.player.hitbox.overlaps(powerUp.hitbox)) return state
         return state.copy(
             powerUp = null,
-            poweredUntil = timeProvider.currentTimeMillis() + GameConstants.POWER_UP_DURATION_MS,
+            poweredUntil = state.time + GameConstants.POWER_UP_DURATION_MS,
             score = state.score + GameConstants.POINTS_POWER_UP,
-            lastScorePopup = ScorePopup(powerUp.position, GameConstants.POINTS_POWER_UP),
+            lastScorePopup = ScorePopup(powerUp.position, GameConstants.POINTS_POWER_UP, state.time),
         )
     }
 
@@ -75,7 +73,7 @@ class CheckCollisionsUseCase(
                 barrel.position.y + barrel.size / 2,
                 ParticleFactory.ParticleType.BARREL_DESTROYED
             ),
-            lastScorePopup = ScorePopup(barrel.position, GameConstants.POINTS_SMASH_BARREL),
+            lastScorePopup = ScorePopup(barrel.position, GameConstants.POINTS_SMASH_BARREL, state.time),
         )
     }
 
@@ -111,7 +109,7 @@ class CheckCollisionsUseCase(
                 barrel.position.y + barrel.size / 2,
                 ParticleFactory.ParticleType.BARREL_DESTROYED  // Fragmentos de barril con colores marrones
             ),
-            lastScorePopup = ScorePopup(barrel.position, GameConstants.POINTS_JUMP_BARREL)
+            lastScorePopup = ScorePopup(barrel.position, GameConstants.POINTS_JUMP_BARREL, state.time)
         )
     }
 
@@ -123,7 +121,7 @@ class CheckCollisionsUseCase(
             player = state.player.copy(state = PlayerState.DEAD),
             lives = newLives,
             isGameOver = isGameOver,
-            playerDeathTimestamp = timeProvider.currentTimeMillis(),
+            playerDeathTimestamp = state.time,
             barrels = emptyList(), // Limpiar todos los barriles
             particles = state.particles + particleFactory.createParticles(
                 state.player.position.x + state.player.size / 2,  // Centro del jugador

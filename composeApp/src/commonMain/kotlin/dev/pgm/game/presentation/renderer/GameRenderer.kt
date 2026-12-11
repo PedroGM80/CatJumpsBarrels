@@ -34,7 +34,6 @@ import dev.pgm.game.model.utils.Particle
 import dev.pgm.game.model.utils.ScorePopup
 import dev.pgm.game.presentation.theme.GameFonts
 import dev.pgm.game.resources.AnimationProvider
-import dev.pgm.game.common.currentTimeMillis
 import org.jetbrains.compose.resources.painterResource
 
 object GameColors {
@@ -108,12 +107,12 @@ private fun GameCanvas(state: GameState) {
             state.ladders.forEach { drawLadder(it, ironTexturePainter) }
             drawDonkeyKong(state.enemy, bossAnimations, barrelEmptyBitmap)
             drawPrincess(state.winObjetive, barrelFishPainter)
-            state.powerUp?.let { drawGoldenFish(it) }
+            state.powerUp?.let { drawGoldenFish(it, state.time) }
             state.barrels.forEach { drawBarrel(it) }
-            if (state.isPowered) drawPowerAura(state.player, state.poweredUntil)
-            drawPlayer(state.player, catAnimations)
+            if (state.isPowered) drawPowerAura(state.player, state.poweredUntil - state.time)
+            drawPlayer(state.player, catAnimations, state.time)
             state.particles.forEach { drawParticle(it) }
-            state.lastScorePopup?.let { drawScorePopup(it, textMeasurer, popupStyle) }
+            state.lastScorePopup?.let { drawScorePopup(it, state.time, textMeasurer, popupStyle) }
         }
         drawLevelBanner(state, textMeasurer, bannerStyle, subtitleStyle)
     }
@@ -194,7 +193,8 @@ private fun BoxScope.PauseScreen() {
 
 private fun DrawScope.drawPlayer(
     player: Player,
-    catAnimations: Map<PlayerState, List<ImageBitmap>>
+    catAnimations: Map<PlayerState, List<ImageBitmap>>,
+    time: Long,
 ) {
     val animation = catAnimations[player.state] ?: catAnimations[PlayerState.IDLE] ?: return
     if (animation.isEmpty()) return
@@ -202,8 +202,8 @@ private fun DrawScope.drawPlayer(
     val frameIndex = player.animationFrame % animation.size
     val image = animation[frameIndex]
 
-    val currentTime = currentTimeMillis()
-    val alpha = if (player.isInvincible && (currentTime / 150) % 2 == 0L) 0.5f else 1f
+    // Parpadeo mientras es invencible (tras reaparecer o al empezar nivel)
+    val alpha = if (player.isInvincibleAt(time) && (time / 150) % 2 == 0L) 0.5f else 1f
 
     withTransform({
         translate(left = player.position.x, top = player.position.y)
@@ -311,35 +311,29 @@ private fun DrawScope.drawPlatform(platform: Platform, painter: Painter) {
 
 private fun DrawScope.drawLadder(ladder: Ladder, texturePainter: Painter) {
     val pos = ladder.position
-    val w = ladder.width
     val h = ladder.height
-    val leftX = pos.x + 4f
-    val rightX = pos.x + w - 4f
+    if (ladder.isBroken) {
+        // Escalera rota: solo los tramos de arriba y abajo; en medio falta un trozo
+        val piece = h * 0.3f
+        drawLadderSection(ladder, texturePainter, pos.y, piece)
+        drawLadderSection(ladder, texturePainter, pos.y + h - piece, piece)
+    } else {
+        drawLadderSection(ladder, texturePainter, pos.y, h)
+    }
+}
 
-    withTransform({
-        translate(left = leftX, top = pos.y)
-    }) {
-        with(texturePainter) {
-            draw(Size(5f, h))
+private fun DrawScope.drawLadderSection(ladder: Ladder, texturePainter: Painter, top: Float, height: Float) {
+    val leftX = ladder.position.x + 4f
+    val rightX = ladder.position.x + ladder.width - 4f
+    for (railX in listOf(leftX, rightX)) {
+        withTransform({ translate(left = railX, top = top) }) {
+            with(texturePainter) { draw(Size(5f, height)) }
         }
     }
-
-    withTransform({
-        translate(left = rightX, top = pos.y)
-    }) {
-        with(texturePainter) {
-            draw(Size(5f, h))
-        }
-    }
-
-    var y = pos.y + 15f
-    while (y < pos.y + h - 5f) {
-        withTransform({
-            translate(left = leftX, top = y - 2f)
-        }) {
-            with(texturePainter) {
-                draw(Size(rightX - leftX, 5f))
-            }
+    var y = top + 15f
+    while (y < top + height - 5f) {
+        withTransform({ translate(left = leftX, top = y - 2f) }) {
+            with(texturePainter) { draw(Size(rightX - leftX, 5f)) }
         }
         y += 18f
     }
@@ -351,8 +345,8 @@ private fun DrawScope.drawParticle(particle: Particle) {
     drawCircle(color = baseColor.copy(alpha = combinedAlpha), radius = particle.size * particle.alpha, center = particle.position)
 }
 
-private fun DrawScope.drawScorePopup(popup: ScorePopup, textMeasurer: TextMeasurer, style: TextStyle) {
-    val elapsed = (currentTimeMillis() - popup.createdAt).toFloat()
+private fun DrawScope.drawScorePopup(popup: ScorePopup, time: Long, textMeasurer: TextMeasurer, style: TextStyle) {
+    val elapsed = (time - popup.createdAt).toFloat()
     val alpha = 1f - elapsed / GameConstants.SCORE_POPUP_LIFETIME_MS
     if (alpha <= 0f) return
     val yOffset = elapsed * GameConstants.SCORE_POPUP_Y_SPEED
@@ -364,8 +358,8 @@ private fun DrawScope.drawScorePopup(popup: ScorePopup, textMeasurer: TextMeasur
 }
 
 /** Pez dorado flotando con un brillo que late. */
-private fun DrawScope.drawGoldenFish(powerUp: PowerUp) {
-    val t = currentTimeMillis() / 1000f
+private fun DrawScope.drawGoldenFish(powerUp: PowerUp, time: Long) {
+    val t = time / 1000f
     val bob = kotlin.math.sin(t * 4f) * 3f
     val s = powerUp.size
     val cx = powerUp.position.x + s / 2
@@ -387,8 +381,7 @@ private fun DrawScope.drawGoldenFish(powerUp: PowerUp) {
 }
 
 /** Aura dorada alrededor del gato mientras dura el pez; parpadea cuando va a acabarse. */
-private fun DrawScope.drawPowerAura(player: Player, poweredUntil: Long) {
-    val remaining = poweredUntil - currentTimeMillis()
+private fun DrawScope.drawPowerAura(player: Player, remaining: Long) {
     if (remaining < 1500 && (remaining / 120) % 2 == 0L) return
     val c = Offset(player.position.x + player.size / 2, player.position.y + player.size / 2)
     drawCircle(GameColors.textScore.copy(alpha = 0.35f), radius = player.size * 0.75f, center = c)
@@ -402,8 +395,8 @@ private fun DrawScope.drawLevelBanner(
     titleStyle: TextStyle,
     subtitleStyle: TextStyle,
 ) {
-    val elapsed = currentTimeMillis() - state.levelStartedAt
-    if (state.levelStartedAt == 0L || elapsed > GameConstants.LEVEL_BANNER_MS) return
+    val elapsed = state.time - state.levelStartedAt
+    if (elapsed > GameConstants.LEVEL_BANNER_MS) return
     val fade = 1f - (elapsed.toFloat() / GameConstants.LEVEL_BANNER_MS).let { if (it < 0.7f) 0f else (it - 0.7f) / 0.3f }
     val title = textMeasurer.measure("LEVEL ${state.level}", titleStyle.copy(color = titleStyle.color.copy(alpha = fade)))
     val subtitle = textMeasurer.measure(state.design.name, subtitleStyle.copy(color = subtitleStyle.color.copy(alpha = fade)))

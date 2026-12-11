@@ -2,7 +2,6 @@ package dev.pgm.game.model.entities
 
 import androidx.compose.ui.geometry.Offset
 import dev.pgm.game.core.utils.GameRect
-import kotlin.time.Clock
 
 /**
  * Dirección horizontal del jugador.
@@ -64,8 +63,8 @@ data class Player(
      * Determina si el jugador es actualmente invencible.
      * Usado para evitar daño tras respawnear.
      */
-    val isInvincible: Boolean
-        get() = Clock.System.now().toEpochMilliseconds() < invincibleUntil
+    /** Invencible (tras reaparecer o cambiar de nivel) en el instante [time] del reloj de juego. */
+    fun isInvincibleAt(time: Long): Boolean = time < invincibleUntil
 
     /**
      * Hitbox reducida del jugador para colisiones más precisas.

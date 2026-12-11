@@ -11,7 +11,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import kotlin.time.Clock
 
 /**
  * Constantes de animación (número de frames por estado).
@@ -59,6 +58,9 @@ class GameViewModelComplete(
     private val _pendingScore = MutableStateFlow(0)
 
     private var animationTimer = 0f
+
+    /** Reloj de juego acumulado (ms). Solo avanza en tick(), así la pausa congela todos los temporizadores. */
+    private var gameTimeMs = 0.0
     private var previousPlayerState: PlayerState = PlayerState.IDLE
     private var previousScore: Int = 0
 
@@ -82,7 +84,8 @@ class GameViewModelComplete(
             return
         }
 
-        var newState = currentState
+        gameTimeMs += deltaTime * 1000.0
+        var newState = currentState.copy(time = gameTimeMs.toLong())
 
         // 1. Verificar y respawnear jugador si está muerto
         newState = checkAndRespawnPlayer(newState)
@@ -104,7 +107,7 @@ class GameViewModelComplete(
 
             // 5. Spawner barriles
             val stateBeforeSpawn = newState
-            newState = spawnBarrelUseCase(newState, Clock.System.now().toEpochMilliseconds())
+            newState = spawnBarrelUseCase(newState, newState.time)
 
             // Sonido de barril lanzado
             if (newState.barrels.size > stateBeforeSpawn.barrels.size) {
@@ -166,6 +169,7 @@ class GameViewModelComplete(
         val currentHighScore = _gameState.value.highScore
         spawnBarrelUseCase.reset()
         animationTimer = 0f
+        gameTimeMs = 0.0
         _gameState.value = GameState.initial(currentSize).copy(highScore = currentHighScore)
         
         // Reset high score dialog state
@@ -177,6 +181,8 @@ class GameViewModelComplete(
         val size = androidx.compose.ui.unit.IntSize(width, height)
         if (_gameState.value.screenSize != size) {
             val currentHighScore = _gameState.value.highScore
+            gameTimeMs = 0.0
+            spawnBarrelUseCase.reset()
             _gameState.value = GameState.initial(size).copy(highScore = currentHighScore)
         }
     }
@@ -190,6 +196,7 @@ class GameViewModelComplete(
         val currentHighScore = _gameState.value.highScore
         spawnBarrelUseCase.reset()
         animationTimer = 0f
+        gameTimeMs = 0.0
         previousPlayerState = PlayerState.IDLE
         previousScore = 0
         _gameState.value = GameState.initial(currentSize).copy(highScore = currentHighScore)
@@ -287,7 +294,7 @@ class GameViewModelComplete(
     private fun checkAndRespawnPlayer(state: GameState): GameState {
         if (state.playerDeathTimestamp == 0L) return state
 
-        val timeSinceDeath = Clock.System.now().toEpochMilliseconds() - state.playerDeathTimestamp
+        val timeSinceDeath = state.time - state.playerDeathTimestamp
         if (timeSinceDeath < 1500) return state
 
         val platforms = state.platforms
@@ -296,7 +303,7 @@ class GameViewModelComplete(
         val startPlatform = platforms[0]
         val playerY = startPlatform.getYAt(50f) - GameConstants.PLAYER_SIZE
 
-        spawnBarrelUseCase.reset()
+        spawnBarrelUseCase.reset(state.time)
 
         return state.copy(
             player = state.player.copy(
@@ -306,7 +313,7 @@ class GameViewModelComplete(
                 isOnGround = true,
                 isClimbing = false,
                 animationFrame = 0,
-                invincibleUntil = Clock.System.now().toEpochMilliseconds() + GameConstants.INVINCIBILITY_TIME
+                invincibleUntil = state.time + GameConstants.INVINCIBILITY_TIME
             ),
             playerDeathTimestamp = 0L
         )
@@ -330,8 +337,8 @@ class GameViewModelComplete(
             val newLevel = state.level + 1
             val newScore = state.score + GameConstants.POINTS_WIN
 
-            // Resetear spawn de barriles
-            spawnBarrelUseCase.reset()
+            // El siguiente barril tarda un intervalo completo en salir
+            spawnBarrelUseCase.reset(state.time)
 
             // Sonido de victoria
             onPlaySound?.invoke(SoundEvent.WIN)
@@ -339,11 +346,13 @@ class GameViewModelComplete(
             // Nuevo nivel con su propio diseño; se conservan puntos, récord y vidas
             val next = GameState.initial(state.screenSize, newLevel)
             next.copy(
+                time = state.time,
+                levelStartedAt = state.time,
                 score = newScore,
                 highScore = maxOf(state.highScore, newScore),
                 lives = state.lives,
                 player = next.player.copy(
-                    invincibleUntil = Clock.System.now().toEpochMilliseconds() + GameConstants.INVINCIBILITY_TIME
+                    invincibleUntil = state.time + GameConstants.INVINCIBILITY_TIME
                 )
             )
         } else {
@@ -354,7 +363,7 @@ class GameViewModelComplete(
     private fun cleanupPopups(state: GameState): GameState {
         val popup = state.lastScorePopup ?: return state
 
-        val elapsed = Clock.System.now().toEpochMilliseconds() - popup.createdAt
+        val elapsed = state.time - popup.createdAt
         return if (elapsed > GameConstants.SCORE_POPUP_LIFETIME_MS) {
             state.copy(lastScorePopup = null)
         } else {

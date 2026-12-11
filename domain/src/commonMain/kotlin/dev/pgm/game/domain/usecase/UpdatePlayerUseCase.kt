@@ -2,7 +2,6 @@ package dev.pgm.game.domain.usecase
 
 import androidx.compose.ui.geometry.Offset
 import dev.pgm.game.domain.factory.ParticleFactory
-import dev.pgm.game.domain.services.TimeProvider
 import dev.pgm.game.input.GameInput
 import dev.pgm.game.model.core.GameConstants
 import dev.pgm.game.model.core.GameState
@@ -14,7 +13,6 @@ import kotlin.math.abs
  * Responsabilidad única: Manejar toda la lógica relacionada con el movimiento y estado del jugador.
  */
 class UpdatePlayerUseCase(
-    private val timeProvider: TimeProvider,
     private val particleFactory: ParticleFactory
 ) {
 
@@ -39,7 +37,6 @@ class UpdatePlayerUseCase(
         val fellOffBottom = player.position.y > GameConstants.LEVEL_HEIGHT + 100f
 
         if (fellOffBottom) {
-            println("[GAME EVENT] Jugador cayó al vacío por abajo (X=${player.position.x}, Y=${player.position.y})")
             // El jugador cayó al vacío - ejecutar lógica de muerte
             return handleFallDeath(state.copy(player = player))
         }
@@ -51,13 +48,12 @@ class UpdatePlayerUseCase(
         val newLives = state.lives - 1
         val isGameOver = newLives <= 0
 
-        println("[GAME EVENT] Muerte procesada: vidas restantes=$newLives, game over=$isGameOver")
 
         return state.copy(
             player = state.player.copy(state = PlayerState.DEAD),
             lives = newLives,
             isGameOver = isGameOver,
-            playerDeathTimestamp = timeProvider.currentTimeMillis(),
+            playerDeathTimestamp = state.time,
             barrels = emptyList(), // Limpiar todos los barriles
             particles = state.particles + particleFactory.createParticles(
                 state.player.position.x + state.player.size / 2,  // Centro del jugador
@@ -201,6 +197,7 @@ class UpdatePlayerUseCase(
         val playerBottom = player.position.y + player.size
 
         return ladders.find { ladder ->
+            if (ladder.isBroken) return@find false
             val horizontalClose = abs(playerCenterX - ladder.centerX) < GameConstants.LADDER_HORIZONTAL_TOLERANCE
             val verticalMargin = player.size * 0.8f
             val onLadderVertical = playerBottom > ladder.top - verticalMargin && playerTop < ladder.bottom + verticalMargin

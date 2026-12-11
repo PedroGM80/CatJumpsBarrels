@@ -5,7 +5,6 @@ import androidx.compose.ui.unit.IntSize
 import dev.pgm.game.model.entities.*
 import dev.pgm.game.model.utils.Particle
 import dev.pgm.game.model.utils.ScorePopup
-import kotlin.time.Clock
 
 data class GameState(
     val player: Player,
@@ -31,12 +30,20 @@ data class GameState(
     val poweredUntil: Long = 0L,
     /** Momento en que empezó el nivel actual, para el cartel "LEVEL N". */
     val levelStartedAt: Long = 0L,
+    /**
+     * Reloj de juego en ms. Solo avanza mientras se juega (no en pausa ni con la
+     * pestaña oculta); todos los temporizadores de la partida usan este reloj.
+     */
+    val time: Long = 0L,
 ) {
     /** El diseño del nivel actual. */
     val design: LevelDesign get() = LevelDesigns.forLevel(level)
 
     /** true mientras el pez dorado está activo. */
-    val isPowered: Boolean get() = Clock.System.now().toEpochMilliseconds() < poweredUntil
+    val isPowered: Boolean get() = time < poweredUntil
+
+    /** true mientras el gato es invencible (tras reaparecer o al empezar un nivel). */
+    val isPlayerInvincible: Boolean get() = player.isInvincibleAt(time)
 
     companion object {
         /** Estado inicial de un nivel con su diseño (escaleras, pez dorado…). */
@@ -47,7 +54,7 @@ data class GameState(
             val platforms = createPlatforms(designHeight)
             val princessPlatform = createPrincessPlatform(platforms[5])
             val allPlatforms = platforms + princessPlatform
-            val ladders = createLadders(allPlatforms, princessPlatform, design.middleLadderShift)
+            val ladders = createLadders(allPlatforms, princessPlatform, design.middleLadderShift, design.brokenMiddleLadders)
 
             return GameState(
                 player = createPlayer(allPlatforms[0]),
@@ -59,7 +66,6 @@ data class GameState(
                 screenSize = screenSize,
                 level = level,
                 powerUp = createPowerUp(allPlatforms[design.powerUpPlatform], design.powerUpX),
-                levelStartedAt = Clock.System.now().toEpochMilliseconds(),
             )
         }
 
@@ -113,7 +119,7 @@ data class GameState(
          * - Escaleras principales en los extremos alternados de las plataformas
          * - Escaleras adicionales en posiciones intermedias para que los barriles puedan bajar
          */
-        private fun createLadders(platforms: List<Platform>, princessPlatform: Platform, middleShift: Float): List<Ladder> {
+        private fun createLadders(platforms: List<Platform>, princessPlatform: Platform, middleShift: Float, brokenMiddle: Boolean): List<Ladder> {
             val allLadders = mutableListOf<Ladder>()
 
             // Crear escaleras principales entre plataformas (en los bordes alternados)
@@ -130,7 +136,7 @@ data class GameState(
 
                 // Escalera adicional en posicion intermedia
                 if (i < 4) {
-                    val middleLadder = createMiddleLadder(bottomPlatform, topPlatform, i, middleShift)
+                    val middleLadder = createMiddleLadder(bottomPlatform, topPlatform, i, middleShift).copy(isBroken = brokenMiddle)
                     allLadders.add(middleLadder)
                 }
             }

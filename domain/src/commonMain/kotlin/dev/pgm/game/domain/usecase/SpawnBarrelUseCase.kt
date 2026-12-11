@@ -12,7 +12,8 @@ import dev.pgm.game.model.entities.BossState
  */
 class SpawnBarrelUseCase {
 
-    private var lastSpawnTime = 0L
+    /** Momento (reloj de juego) a partir del cual el jefe puede lanzar el siguiente barril. */
+    private var nextThrowAt = GameConstants.FIRST_BARREL_DELAY_MS
     private var barrelSpawnedInCurrentThrow = false
 
     operator fun invoke(state: GameState, currentTime: Long): GameState {
@@ -20,12 +21,12 @@ class SpawnBarrelUseCase {
 
         // Si el Boss está en IDLE, verificar si es tiempo de iniciar un nuevo lanzamiento
         if (boss.state == BossState.IDLE) {
-            if (currentTime - lastSpawnTime < state.design.spawnIntervalMs) {
+            if (currentTime < nextThrowAt) {
                 return state
             }
 
             // Iniciar animación de lanzamiento
-            lastSpawnTime = currentTime
+            nextThrowAt = currentTime + state.design.spawnIntervalMs
             barrelSpawnedInCurrentThrow = false
             return state.copy(
                 enemy = boss.copy(state = BossState.THROWING, animationFrame = 0)
@@ -58,8 +59,13 @@ class SpawnBarrelUseCase {
         return state
     }
 
-    fun reset() {
-        lastSpawnTime = 0L
+    /**
+     * Reinicia el lanzador. [now] es el reloj de juego actual: el siguiente barril
+     * sale un intervalo completo después, para dar margen al jugador.
+     */
+    fun reset(now: Long = 0L) {
+        // Primer barril enseguida, sin esperar un intervalo completo
+        nextThrowAt = now + GameConstants.FIRST_BARREL_DELAY_MS
         barrelSpawnedInCurrentThrow = false
     }
 }

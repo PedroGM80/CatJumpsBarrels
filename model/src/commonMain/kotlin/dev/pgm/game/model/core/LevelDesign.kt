@@ -12,6 +12,8 @@ package dev.pgm.game.model.core
  * @property ambientColor color ARGB que tiñe el fondo (ambientación del nivel).
  * @property powerUpPlatform viga (0..4) donde aparece el pez dorado.
  * @property powerUpX posición horizontal del pez dorado.
+ * @property brokenMiddleLadders si las escaleras intermedias están rotas (solo para barriles):
+ *   el gato tiene que cruzar cada viga entera hasta la escalera del extremo.
  */
 data class LevelDesign(
     val name: String,
@@ -20,24 +22,27 @@ data class LevelDesign(
     val ambientColor: Long,
     val powerUpPlatform: Int,
     val powerUpX: Float,
+    val brokenMiddleLadders: Boolean = true,
 )
 
 object LevelDesigns {
 
     private val designs = listOf(
-        LevelDesign("NIGHT SHIFT", middleLadderShift = 80f, spawnIntervalMs = 2500, ambientColor = 0x4D000000, powerUpPlatform = 2, powerUpX = 300f),
+        LevelDesign("NIGHT SHIFT", middleLadderShift = 80f, spawnIntervalMs = 2500, ambientColor = 0x4D000000, powerUpPlatform = 2, powerUpX = 300f, brokenMiddleLadders = false),
         LevelDesign("RUSTY SUNSET", middleLadderShift = -60f, spawnIntervalMs = 2150, ambientColor = 0x55B34700, powerUpPlatform = 1, powerUpX = 420f),
         LevelDesign("TOXIC FOG", middleLadderShift = 130f, spawnIntervalMs = 1850, ambientColor = 0x5527AE60, powerUpPlatform = 3, powerUpX = 200f),
         LevelDesign("BLOOD MOON", middleLadderShift = 0f, spawnIntervalMs = 1600, ambientColor = 0x608B0000, powerUpPlatform = 4, powerUpX = 330f),
     )
 
-    /** Tras el nivel 4 se repiten los diseños, cada vuelta con barriles más seguidos. */
+    /** Tras el nivel 4 se repiten los diseños, cada vuelta con barriles más seguidos y sin atajos. */
     fun forLevel(level: Int): LevelDesign {
         val index = (level - 1).coerceAtLeast(0)
         val base = designs[index % designs.size]
         val lap = index / designs.size
         return base.copy(
-            spawnIntervalMs = (base.spawnIntervalMs - lap * 150L).coerceAtLeast(MIN_SPAWN_INTERVAL_MS)
+            spawnIntervalMs = (base.spawnIntervalMs - lap * 150L).coerceAtLeast(MIN_SPAWN_INTERVAL_MS),
+            // Las escaleras intermedias solo están abiertas en el nivel 1, para aprender
+            brokenMiddleLadders = base.brokenMiddleLadders || lap > 0,
         )
     }
 

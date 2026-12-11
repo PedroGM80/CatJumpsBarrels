@@ -119,6 +119,12 @@ object GameConstants {
     /** Incremento de velocidad de barriles por nivel (multiplicador) */
     const val BARREL_SPEED_INCREASE_PER_LEVEL = 0.15f
 
+    /** Velocidad máxima de un barril (se alcanza hacia el nivel 9). */
+    const val MAX_BARREL_SPEED = 5.5f
+
+    /** Primer barril tras empezar un nivel o reaparecer. */
+    const val FIRST_BARREL_DELAY_MS = 700L
+
     /** Velocidad de rotación visual de los barriles */
     const val BARREL_ROLL_SPEED = 0.12f
 
@@ -277,7 +283,8 @@ object GameConstants {
      * La velocidad aumenta progresivamente con cada nivel.
      */
     fun getBarrelSpeedForLevel(level: Int): Float {
-        return BARREL_SPEED * (1f + (level - 1) * BARREL_SPEED_INCREASE_PER_LEVEL)
+        // Con tope: a más velocidad los barriles se vuelven injugables y pueden atravesar vigas.
+        return (BARREL_SPEED * (1f + (level - 1) * BARREL_SPEED_INCREASE_PER_LEVEL)).coerceAtMost(MAX_BARREL_SPEED)
     }
 
     // ========== Proporciones de Dibujo (relativas al tamaño del sprite) ==========
