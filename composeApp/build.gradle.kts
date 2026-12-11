@@ -80,7 +80,7 @@ compose.desktop {
         nativeDistributions {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
             packageName = "dev.pgm.game"
-            packageVersion = "1.0.0"
+            packageVersion = "1.4.0"
         }
     }
 }
