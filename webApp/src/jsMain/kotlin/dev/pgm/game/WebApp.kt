@@ -113,6 +113,7 @@ fun WebGameScreen(
     var input by remember { mutableStateOf(GameInput()) }
     var showQuitMenu by remember { mutableStateOf(false) }
     val focusRequester = remember { FocusRequester() }
+    val touchDevice = remember { isTouchDevice() }
     var animationsLoaded by remember { mutableStateOf(AnimationProvider.isLoaded()) }
     
     // Cargar animaciones primero
@@ -223,8 +224,13 @@ fun WebGameScreen(
             modifier = Modifier.fillMaxSize()
         )
         
-        // Botón de retorno al menú (visible cuando termina el juego)
-        if (gameState.isGameOver && !showQuitMenu) {
+        // Controles táctiles en móviles y tablets
+        if (touchDevice && !gameState.isGameOver && !gameState.isWon && !showQuitMenu) {
+            TouchControls { change -> input = change(input) }
+        }
+
+        // Botón de retorno al menú (visible al perder o al ganar; en móvil no hay tecla R)
+        if ((gameState.isGameOver || gameState.isWon) && !showQuitMenu) {
             Button(
                 onClick = onBack,
                 modifier = Modifier
