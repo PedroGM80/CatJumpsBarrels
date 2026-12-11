@@ -26,8 +26,7 @@ import dev.pgm.game.presentation.renderer.GameRenderer
 import dev.pgm.game.presentation.theme.GameFonts
 import dev.pgm.game.presentation.ui.components.HighScoreDialog
 import dev.pgm.game.presentation.viewmodel.GameViewModelComplete
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
+import dev.pgm.game.presentation.loop.runFixedStepGameLoop
 import org.koin.compose.koinInject
 
 /**
@@ -79,18 +78,9 @@ fun GameScreen(
     // Keep a reference to the current input that can be read from the game loop
     val currentInput by rememberUpdatedState(input)
 
-    // Game loop
+    // Game loop a paso fijo sincronizado con el refresco de pantalla
     LaunchedEffect(Unit) {
-        var lastFrameTime = System.currentTimeMillis()
-        while (isActive) {
-            val currentTime = System.currentTimeMillis()
-            val deltaTime = (currentTime - lastFrameTime) / 1000f
-            lastFrameTime = currentTime
-
-            viewModel.tick(deltaTime, currentInput)
-
-            delay(GameConstants.FRAME_DELAY_MS)
-        }
+        runFixedStepGameLoop { dt -> viewModel.tick(dt, currentInput) }
     }
 
     Box(

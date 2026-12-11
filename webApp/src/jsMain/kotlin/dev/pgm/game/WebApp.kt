@@ -26,8 +26,8 @@ import dev.pgm.game.presentation.ui.CreditsScreen
 import dev.pgm.game.presentation.ui.components.HighScoreDialog
 import dev.pgm.game.presentation.viewmodel.GameViewModelComplete
 import dev.pgm.game.resources.AnimationProvider
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
+
+import dev.pgm.game.presentation.loop.runFixedStepGameLoop
 import org.koin.compose.koinInject
 
 /**
@@ -101,7 +101,6 @@ fun WebApp() {
 enum class Screen {
     MENU, GAME, HIGH_SCORES, CREDITS
 }
-
 @Composable
 fun WebGameScreen(
     onBack: () -> Unit,
@@ -170,20 +169,11 @@ fun WebGameScreen(
         }
     }
     
-    // Game loop - solo inicia cuando las animaciones están cargadas
+    // Game loop a paso fijo sincronizado con el refresco de pantalla
     val currentInput by rememberUpdatedState(input)
     LaunchedEffect(animationsLoaded) {
         if (!animationsLoaded) return@LaunchedEffect
-        var lastTime = 0L
-        while (isActive) {
-            val currentTime = js("Date.now()").unsafeCast<Double>().toLong()
-            if (lastTime == 0L) lastTime = currentTime
-            val deltaTime = (currentTime - lastTime) / 1000f
-            lastTime = currentTime
-
-            viewModel.tick(deltaTime.coerceAtMost(0.05f), currentInput)
-            delay(16)
-        }
+        runFixedStepGameLoop { dt -> viewModel.tick(dt, currentInput) }
     }
     
     Box(
