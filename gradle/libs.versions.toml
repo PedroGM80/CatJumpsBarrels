@@ -1,26 +1,26 @@
 [versions]
 # Core & Kotlin
-kotlin = "2.3.0"
-kotlinx-coroutines = "1.10.2"
-kotlinx-serialization = "1.7.1"
-kotlinx-datetime = "0.7.1"
-kotlinx-browser = "0.5.0"
-composeMaterial3 = "1.10.0-alpha05"
+kotlin = "2.5.0"
+kotlinx-coroutines = "1.11.0"
+kotlinx-serialization = "1.13.0"
+kotlinx-datetime = "0.8.0"
+kotlinx-browser = "0.6.1"
+composeMaterial3 = "1.13.0"
 
 # Compose
-composeMultiplatform = "1.10.0"
-androidx-lifecycle = "2.9.4"
-navigation-compose = "2.9.0-alpha14"
+composeMultiplatform = "1.13.0"
+androidx-lifecycle = "2.11.0"
+navigation-compose = "2.10.0"
 
 # Testing
 junit = "4.13.2"
 
 # Dependency Injection - Soporte wasmJs
-koin = "4.0.0"
-koin-compose = "4.0.0"
+koin = "4.2.2"
+koin-compose = "4.2.2"
 
 # Image Loading - Compatible with wasmJs
-coil = "3.0.4"
+coil = "3.7.0"
 
 [libraries]
 # Kotlin
