@@ -27,3 +27,6 @@ node_modules/
 commit_messages.txt
 rewrite_history.py
 rewrite_commits.sh
+
+# Builds web empaquetados
+/*.zip
