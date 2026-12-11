@@ -29,7 +29,7 @@ jobs:
         with:
           java-version: '17'
           distribution: 'temurin'
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@748248ddd2a24f49513d8f472f81c3a07d4d50e1 # v4.4.4
       - name: Tests
         run: ./gradlew jvmTest desktopTest --no-daemon
         shell: bash
@@ -61,7 +61,7 @@ jobs:
         with:
           java-version: '17'
           distribution: 'temurin'
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@748248ddd2a24f49513d8f472f81c3a07d4d50e1 # v4.4.4
       # Wasm para navegadores modernos con respaldo JS para los antiguos.
       - name: Compilar versión web
         run: ./gradlew :webApp:composeCompatibilityBrowserDistribution --no-daemon
@@ -103,7 +103,7 @@ jobs:
       contents: write
     steps:
       - uses: actions/download-artifact@v4
-      - uses: softprops/action-gh-release@v2
+      - uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
         with:
           files: |
             CatJumpsBarrels-*/**/*
