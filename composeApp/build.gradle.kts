@@ -1,3 +1,5 @@
+@file:OptIn(org.jetbrains.kotlin.gradle.ExperimentalWasmDsl::class)
+
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
@@ -11,8 +13,15 @@ kotlin {
     js {
         browser()
     }
+
+    wasmJs {
+        browser()
+    }
     
     sourceSets {
+        // Las declaraciones external de webMain (Web Audio, localStorage, navigator) usan interop JS/Wasm.
+        matching { it.name.startsWith("web") || it.name.startsWith("js") || it.name.startsWith("wasmJs") }
+            .configureEach { languageSettings.optIn("kotlin.js.ExperimentalWasmJsInterop") }
         commonMain.dependencies {
             // Módulos del proyecto
             implementation(project(":core"))

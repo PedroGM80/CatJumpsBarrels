@@ -1,5 +1,7 @@
 package dev.pgm.game.domain.services
 
+import kotlin.time.Clock
+
 /**
  * Interface for providing time information.
  * Allows for testable time-dependent logic by abstracting time source.
@@ -13,7 +15,9 @@ interface TimeProvider {
     fun currentTimeMillis(): Long
 }
 
-/**
- * Returns a SystemTimeProvider instance
- */
-expect fun systemTimeProvider(): TimeProvider
+/** Reloj real del sistema; kotlin.time.Clock funciona igual en JVM, JS y Wasm. */
+class SystemTimeProvider : TimeProvider {
+    override fun currentTimeMillis(): Long = Clock.System.now().toEpochMilliseconds()
+}
+
+fun systemTimeProvider(): TimeProvider = SystemTimeProvider()

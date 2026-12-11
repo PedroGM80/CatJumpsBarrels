@@ -1,3 +1,5 @@
+@file:OptIn(org.jetbrains.kotlin.gradle.ExperimentalWasmDsl::class)
+
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
     alias(libs.plugins.composeMultiplatform)
@@ -8,6 +10,10 @@ kotlin {
     jvm()
     
     js {
+        browser()
+    }
+
+    wasmJs {
         browser()
     }
 
