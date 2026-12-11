@@ -23,16 +23,38 @@ data class GameState(
     val isPaused: Boolean = false,
     val screenSize: IntSize,
     val lastScorePopup: ScorePopup? = null,
-    val playerDeathTimestamp: Long = 0L
+    val playerDeathTimestamp: Long = 0L,
+    /** Pez dorado del nivel; null cuando ya se ha cogido. */
+    val powerUp: PowerUp? = null,
+    /** Hasta cuándo dura el efecto del pez dorado (epoch ms). */
+    val poweredUntil: Long = 0L,
+    /** Momento en que empezó el nivel actual, para el cartel "LEVEL N". */
+    val levelStartedAt: Long = 0L,
+    /**
+     * Reloj de juego en ms. Solo avanza mientras se juega (no en pausa ni con la
+     * pestaña oculta); todos los temporizadores de la partida usan este reloj.
+     */
+    val time: Long = 0L,
 ) {
+    /** El diseño del nivel actual. */
+    val design: LevelDesign get() = LevelDesigns.forLevel(level)
+
+    /** true mientras el pez dorado está activo. */
+    val isPowered: Boolean get() = time < poweredUntil
+
+    /** true mientras el gato es invencible (tras reaparecer o al empezar un nivel). */
+    val isPlayerInvincible: Boolean get() = player.isInvincibleAt(time)
+
     companion object {
-        fun initial(screenSize: IntSize): GameState {
+        /** Estado inicial de un nivel con su diseño (escaleras, pez dorado…). */
+        fun initial(screenSize: IntSize, level: Int = 1): GameState {
             // Usar altura de diseño fija para posicionamiento consistente
             val designHeight = GameConstants.LEVEL_HEIGHT
+            val design = LevelDesigns.forLevel(level)
             val platforms = createPlatforms(designHeight)
             val princessPlatform = createPrincessPlatform(platforms[5])
             val allPlatforms = platforms + princessPlatform
-            val ladders = createLadders(allPlatforms, princessPlatform)
+            val ladders = createLadders(allPlatforms, princessPlatform, design.middleLadderShift, design.brokenMiddleLadders)
 
             return GameState(
                 player = createPlayer(allPlatforms[0]),
@@ -41,8 +63,16 @@ data class GameState(
                 platforms = allPlatforms,
                 ladders = ladders,
                 barrels = emptyList(),
-                screenSize = screenSize
+                screenSize = screenSize,
+                level = level,
+                powerUp = createPowerUp(allPlatforms[design.powerUpPlatform], design.powerUpX),
             )
+        }
+
+        private fun createPowerUp(platform: Platform, x: Float): PowerUp {
+            val clampedX = x.coerceIn(platform.left + 40f, platform.right - 40f - PowerUp.SIZE)
+            // Flota un poco por encima de la viga: hay que saltar para cogerlo.
+            return PowerUp(Offset(clampedX, platform.getYAt(clampedX) - PowerUp.SIZE - 18f))
         }
 
         private fun createPlatforms(designHeight: Float): List<Platform> {
@@ -89,7 +119,7 @@ data class GameState(
          * - Escaleras principales en los extremos alternados de las plataformas
          * - Escaleras adicionales en posiciones intermedias para que los barriles puedan bajar
          */
-        private fun createLadders(platforms: List<Platform>, princessPlatform: Platform): List<Ladder> {
+        private fun createLadders(platforms: List<Platform>, princessPlatform: Platform, middleShift: Float, brokenMiddle: Boolean): List<Ladder> {
             val allLadders = mutableListOf<Ladder>()
 
             // Crear escaleras principales entre plataformas (en los bordes alternados)
@@ -106,7 +136,7 @@ data class GameState(
 
                 // Escalera adicional en posicion intermedia
                 if (i < 4) {
-                    val middleLadder = createMiddleLadder(bottomPlatform, topPlatform, i)
+                    val middleLadder = createMiddleLadder(bottomPlatform, topPlatform, i, middleShift).copy(isBroken = brokenMiddle)
                     allLadders.add(middleLadder)
                 }
             }
@@ -170,14 +200,10 @@ data class GameState(
         /**
          * Crea una escalera en posición intermedia de la plataforma
          */
-        private fun createMiddleLadder(bottomPlatform: Platform, topPlatform: Platform, index: Int): Ladder {
+        private fun createMiddleLadder(bottomPlatform: Platform, topPlatform: Platform, index: Int, shift: Float): Ladder {
             val isEvenIndex = index % 2 == 0
             val platformCenter = (bottomPlatform.left + bottomPlatform.right) / 2
-            val ladderX = if (isEvenIndex) {
-                platformCenter - 80f
-            } else {
-                platformCenter + 80f
-            }
+            val ladderX = if (isEvenIndex) platformCenter - shift else platformCenter + shift
 
             val clampedX = ladderX.coerceIn(
                 maxOf(bottomPlatform.left, topPlatform.left) + 30f,

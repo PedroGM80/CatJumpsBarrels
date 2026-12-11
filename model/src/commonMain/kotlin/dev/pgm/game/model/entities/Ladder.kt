@@ -7,7 +7,9 @@ data class Ladder(
     val width: Float = 28f,
     val height: Float,
     val topPlatformIndex: Int,
-    val bottomPlatformIndex: Int
+    val bottomPlatformIndex: Int,
+    /** Escalera rota: solo la usan los barriles para bajar; el gato no puede subir por ella. */
+    val isBroken: Boolean = false,
 ) {
     val centerX: Float get() = position.x + width / 2
     val top: Float get() = position.y
