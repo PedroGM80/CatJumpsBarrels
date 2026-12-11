@@ -48,4 +48,10 @@ class LevelDesignTest {
             }
         }
     }
+
+    @Test
+    fun soloElNivel1TieneLasEscalerasIntermediasAbiertas() {
+        assertTrue(!LevelDesigns.forLevel(1).brokenMiddleLadders)
+        for (level in 2..12) assertTrue(LevelDesigns.forLevel(level).brokenMiddleLadders, "nivel $level")
+    }
 }
