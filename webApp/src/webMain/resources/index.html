@@ -72,6 +72,7 @@
 <body>
     <div id="loading">
         <h1>CAT JUMP BARRELS</h1>
+        <p style="animation:none;color:#E8A33D;margin-bottom:1.5rem">by TeckelSoft</p>
         <p>Loading...</p>
     </div>
     <script>
@@ -82,6 +83,65 @@
                 if (loading) loading.style.display = 'none';
             }, 1000);
         });
+    </script>
+    <script>
+        // Puente con el portal (CrazyGames SDK v3). Solo se carga el SDK en crazygames.*;
+        // en el resto de webs todas las llamadas son no-ops y el juego sigue igual.
+        (function () {
+            var contexts = [];
+            var NativeAudioContext = window.AudioContext || window.webkitAudioContext;
+            if (NativeAudioContext) {
+                var Tracked = function () {
+                    var ctx = new NativeAudioContext();
+                    contexts.push(ctx);
+                    return ctx;
+                };
+                Tracked.prototype = NativeAudioContext.prototype;
+                window.AudioContext = Tracked;
+            }
+            function setAudio(on) {
+                contexts.forEach(function (c) {
+                    try { on ? c.resume() : c.suspend(); } catch (e) {}
+                });
+            }
+            var sdk = null;
+            var playing = false;
+            window.cjbPortal = {
+                gameplayStart: function () {
+                    if (playing) return;
+                    playing = true;
+                    if (sdk) try { sdk.game.gameplayStart(); } catch (e) {}
+                },
+                gameplayStop: function () {
+                    if (!playing) return;
+                    playing = false;
+                    if (sdk) try { sdk.game.gameplayStop(); } catch (e) {}
+                },
+                midgame: function () {
+                    if (!sdk) return;
+                    try {
+                        sdk.ad.requestAd('midgame', {
+                            adStarted: function () { setAudio(false); },
+                            adFinished: function () { setAudio(true); },
+                            adError: function () { setAudio(true); }
+                        });
+                    } catch (e) { setAudio(true); }
+                }
+            };
+            if (/(^|\.)crazygames\./.test(location.hostname) || /crazygames/.test(document.referrer)) {
+                var s = document.createElement('script');
+                s.src = 'https://sdk.crazygames.com/crazygames-sdk-v3.js';
+                s.onload = function () {
+                    try {
+                        window.CrazyGames.SDK.init().then(function () {
+                            sdk = window.CrazyGames.SDK;
+                            if (playing) try { sdk.game.gameplayStart(); } catch (e) {}
+                        }).catch(function () {});
+                    } catch (e) {}
+                };
+                document.head.appendChild(s);
+            }
+        })();
     </script>
     <script src="catjumpbarrels.js"></script>
 </body>

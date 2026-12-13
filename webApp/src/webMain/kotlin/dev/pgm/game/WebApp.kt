@@ -167,7 +167,17 @@ fun WebGameScreen(
     LaunchedEffect(gameState.isGameOver) {
         if (gameState.isGameOver) {
             viewModel.checkIfHighScore()
+            Portal.midgame()
         }
+    }
+
+    // Avisar al portal de cuándo se está jugando de verdad (para no poner anuncios en mitad)
+    val playing = !gameState.isPaused && !gameState.isGameOver && !gameState.isWon && !showQuitMenu
+    LaunchedEffect(playing) {
+        if (playing) Portal.gameplayStart() else Portal.gameplayStop()
+    }
+    DisposableEffect(Unit) {
+        onDispose { Portal.gameplayStop() }
     }
     
     // Game loop a paso fijo sincronizado con el refresco de pantalla

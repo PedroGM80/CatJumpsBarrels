@@ -1,0 +1,28 @@
+package dev.pgm.game
+
+import kotlin.js.JsAny
+
+/**
+ * Puente con el portal web (CrazyGames SDK v3), definido en index.html como `window.cjbPortal`.
+ * Fuera de CrazyGames todas las llamadas son inofensivas: el shim no hace nada.
+ */
+private external interface PortalBridge : JsAny {
+    fun gameplayStart()
+    fun gameplayStop()
+    fun midgame()
+}
+
+@JsName("cjbPortal")
+private external val portalBridge: PortalBridge
+
+object Portal {
+    fun gameplayStart() = call { portalBridge.gameplayStart() }
+    fun gameplayStop() = call { portalBridge.gameplayStop() }
+
+    /** Anuncio entre partidas. El portal decide si toca y silencia el audio mientras dura. */
+    fun midgame() = call { portalBridge.midgame() }
+
+    private inline fun call(block: () -> Unit) {
+        runCatching(block)
+    }
+}
