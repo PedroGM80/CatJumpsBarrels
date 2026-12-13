@@ -48,13 +48,13 @@ jobs:
           # Esperar a que la partida pinte (el escenario tiene bastante más brillo que la carga)
           for i in $(seq 1 90); do
             sleep 2
-            ffmpeg -loglevel error -y -f x11grab -video_size ${CJB_DEMO_W}x${CJB_DEMO_H} -i :99 -frames:v 1 probe.png
+            ffmpeg -loglevel error -y -f x11grab -draw_mouse 0 -video_size ${CJB_DEMO_W}x${CJB_DEMO_H} -i :99 -frames:v 1 probe.png
             mean=$(ffmpeg -loglevel info -i probe.png -vf signalstats,metadata=print:key=lavfi.signalstats.YAVG -f null - 2>&1 | grep -o 'YAVG=[0-9.]*' | head -1 | cut -d= -f2)
             echo "intento $i brillo=${mean:-0}"
             if [ "${mean%.*}" -gt 30 ] 2>/dev/null; then break; fi
           done
           sleep 4
-          ffmpeg -loglevel error -y -f x11grab -framerate 30 -video_size ${CJB_DEMO_W}x${CJB_DEMO_H} -i :99 \
+          ffmpeg -loglevel error -y -f x11grab -draw_mouse 0 -framerate 30 -video_size ${CJB_DEMO_W}x${CJB_DEMO_H} -i :99 \
             -t "$SECS" -c:v libx264 -preset veryfast -crf 20 -pix_fmt yuv420p "$OUT"
           ls -l "$OUT"
       - uses: actions/upload-artifact@v4
