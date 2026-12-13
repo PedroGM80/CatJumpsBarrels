@@ -10,12 +10,15 @@ private external interface PortalBridge : JsAny {
     fun gameplayStart()
     fun gameplayStop()
     fun midgame()
+    fun loadingStop()
 }
 
 @JsName("cjbPortal")
 private external val portalBridge: PortalBridge
 
 object Portal {
+    /** El juego ya se ve (menú pintado): termina la medición de carga del portal. */
+    fun loadingStop() = call { portalBridge.loadingStop() }
     fun gameplayStart() = call { portalBridge.gameplayStart() }
     fun gameplayStop() = call { portalBridge.gameplayStop() }
 

@@ -68,6 +68,11 @@
             src: url('https://fonts.gstatic.com/s/pressstart2p/v15/e3t4euO8T-267oIAQAu6jDQyK3nVivM.woff2') format('woff2');
         }
     </style>
+    <script>
+        // En CrazyGames el SDK se carga en bloque al principio para que mida bien la carga.
+        window.__cjbOnPortal = /(^|\.)crazygames\./.test(location.hostname) || /crazygames/.test(document.referrer);
+        if (window.__cjbOnPortal) document.write('<script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"><\/script>');
+    </script>
 </head>
 <body>
     <div id="loading">
@@ -128,18 +133,20 @@
                     } catch (e) { setAudio(true); }
                 }
             };
-            if (/(^|\.)crazygames\./.test(location.hostname) || /crazygames/.test(document.referrer)) {
-                var s = document.createElement('script');
-                s.src = 'https://sdk.crazygames.com/crazygames-sdk-v3.js';
-                s.onload = function () {
-                    try {
-                        window.CrazyGames.SDK.init().then(function () {
-                            sdk = window.CrazyGames.SDK;
-                            if (playing) try { sdk.game.gameplayStart(); } catch (e) {}
-                        }).catch(function () {});
-                    } catch (e) {}
-                };
-                document.head.appendChild(s);
+            var loaded = false;
+            window.cjbPortal.loadingStop = function () {
+                if (loaded) return;
+                loaded = true;
+                if (sdk) try { sdk.game.loadingStop(); } catch (e) {}
+            };
+            if (window.__cjbOnPortal && window.CrazyGames && window.CrazyGames.SDK) {
+                try {
+                    window.CrazyGames.SDK.init().then(function () {
+                        sdk = window.CrazyGames.SDK;
+                        try { loaded ? sdk.game.loadingStop() : sdk.game.loadingStart(); } catch (e) {}
+                        if (playing) try { sdk.game.gameplayStart(); } catch (e) {}
+                    }).catch(function () {});
+                } catch (e) {}
             }
         })();
     </script>
