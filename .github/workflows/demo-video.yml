@@ -1,0 +1,65 @@
+name: Demo video
+
+# Graba partidas del bot (modo demostración) para los vídeos promocionales.
+# Se lanza a mano desde la pestaña Actions o con: gh workflow run demo-video.yml
+on:
+  workflow_dispatch:
+    inputs:
+      seconds:
+        description: 'Duración de cada vídeo (segundos)'
+        default: '40'
+      width:
+        description: 'Ancho de la ventana'
+        default: '1080'
+      height:
+        description: 'Alto de la ventana'
+        default: '1350'
+
+permissions:
+  contents: read
+
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      matrix:
+        seed: [7, 21, 42]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+      - uses: gradle/actions/setup-gradle@748248ddd2a24f49513d8f472f81c3a07d4d50e1 # v4.4.4
+      - name: Dependencias de grabación
+        run: sudo apt-get update -q && sudo apt-get install -y -q xvfb ffmpeg
+      - name: Compilar
+        run: ./gradlew :composeApp:desktopMainClasses --no-daemon
+      - name: Grabar
+        env:
+          CJB_DEMO_W: ${{ inputs.width }}
+          CJB_DEMO_H: ${{ inputs.height }}
+          CJB_DEMO_SEED: ${{ matrix.seed }}
+          SECS: ${{ inputs.seconds }}
+        run: |
+          Xvfb :99 -screen 0 ${CJB_DEMO_W}x${CJB_DEMO_H}x24 &
+          export DISPLAY=:99
+          ./gradlew :composeApp:desktopRun -PmainClass=dev.pgm.game.presentation.ui.DemoRecorderKt --no-daemon -q &
+          # Esperar a que la ventana pinte algo distinto de negro
+          for i in $(seq 1 120); do
+            sleep 2
+            ffmpeg -loglevel error -y -f x11grab -video_size ${CJB_DEMO_W}x${CJB_DEMO_H} -i :99 -frames:v 1 probe.png
+            mean=$(ffmpeg -loglevel info -i probe.png -vf signalstats,metadata=print:key=lavfi.signalstats.YAVG -f null - 2>&1 | grep -o 'YAVG=[0-9.]*' | head -1 | cut -d= -f2)
+            echo "intento $i brillo=${mean:-0}"
+            if [ "${mean%.*}" -gt 15 ] 2>/dev/null; then break; fi
+          done
+          sleep 3
+          ffmpeg -loglevel error -y -f x11grab -framerate 30 -video_size ${CJB_DEMO_W}x${CJB_DEMO_H} -i :99 \
+            -t "$SECS" -c:v libx264 -preset veryfast -crf 20 -pix_fmt yuv420p demo_${{ matrix.seed }}.mp4
+          ls -l demo_*.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: demo-${{ matrix.seed }}
+          path: demo_${{ matrix.seed }}.mp4
+          retention-days: 14
