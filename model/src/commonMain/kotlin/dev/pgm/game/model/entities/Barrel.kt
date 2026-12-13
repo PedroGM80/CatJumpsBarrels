@@ -7,8 +7,8 @@ import dev.pgm.game.core.utils.GameRect
 /**
  * Representa un barril enemigo que rueda por las plataformas.
  *
- * Los barriles son spawneados por Donkey Kong y ruedan por las plataformas,
- * con probabilidad de bajar por las escaleras (como en el Donkey Kong original).
+ * Los barriles son lanzados por el perro (jefe) y ruedan por las plataformas,
+ * con probabilidad de bajar por las escaleras (como en los arcade clásicos).
  *
  * @property position Posición actual del barril (esquina superior izquierda)
  * @property size Tamaño del sprite del barril

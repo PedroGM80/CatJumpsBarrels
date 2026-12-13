@@ -1,6 +1,6 @@
 # Cat Jump Barrels
 
-A retro arcade platformer inspired by the Atari 2600 *Donkey Kong*, written in Kotlin with Compose Multiplatform. Runs on desktop (Windows, macOS, Linux) and in the browser (WebAssembly with a JavaScript fallback).
+A retro arcade platformer in the style of early-80s barrel-jumping classics, by TeckelSoft. Written in Kotlin with Compose Multiplatform. Runs on desktop (Windows, macOS, Linux) and in the browser (WebAssembly with a JavaScript fallback).
 
 [![Build](https://github.com/PedroGM80/CatJumpsBarrels/actions/workflows/build-and-deploy.yml/badge.svg?branch=develop)](https://github.com/PedroGM80/CatJumpsBarrels/actions/workflows/build-and-deploy.yml)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.5.0-7F52FF.svg?logo=kotlin)](https://kotlinlang.org)
@@ -113,7 +113,7 @@ Dependabot keeps Gradle dependencies and Actions up to date.
 
 - Developed by Pedro Gallego Morales ([TeckelSoft](https://github.com/PedroGM80))
 - Font: Press Start 2P (Google Fonts)
-- Inspired by *Donkey Kong* for the Atari 2600 (Coleco, 1982). Original concept by Nintendo.
+- Inspired by classic early-80s arcade platformers.
 
 ## License
 

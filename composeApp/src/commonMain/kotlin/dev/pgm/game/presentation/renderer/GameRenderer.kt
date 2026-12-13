@@ -105,7 +105,7 @@ private fun GameCanvas(state: GameState) {
         }) {
             state.platforms.forEach { drawPlatform(it, platformPainter) }
             state.ladders.forEach { drawLadder(it, ironTexturePainter) }
-            drawDonkeyKong(state.enemy, bossAnimations, barrelEmptyBitmap)
+            drawBoss(state.enemy, bossAnimations, barrelEmptyBitmap)
             drawPrincess(state.winObjetive, barrelFishPainter)
             state.powerUp?.let { drawGoldenFish(it, state.time) }
             state.barrels.forEach { drawBarrel(it) }
@@ -219,7 +219,7 @@ private fun DrawScope.drawPlayer(
     }
 }
 
-private fun DrawScope.drawDonkeyKong(
+private fun DrawScope.drawBoss(
     dk: Boss,
     bossAnimations: Map<BossState, List<ImageBitmap>>,
     barrelEmptyBitmap: ImageBitmap?

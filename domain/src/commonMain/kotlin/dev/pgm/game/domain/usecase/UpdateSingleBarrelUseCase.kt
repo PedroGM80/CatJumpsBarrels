@@ -242,7 +242,7 @@ class UpdateSingleBarrelUseCase {
 
     /**
      * Determina la dirección del barril según el índice de la plataforma
-     * (alterna izquierda/derecha como en Donkey Kong)
+     * (alterna izquierda/derecha como en los arcade clásicos)
      */
     private fun getBarrelDirectionForPlatform(platformIndex: Int): Float {
         // Plataformas pares: barril va hacia la derecha

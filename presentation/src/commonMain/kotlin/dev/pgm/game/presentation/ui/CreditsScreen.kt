@@ -83,7 +83,7 @@ fun CreditsScreen(
                 CreditCard(
                     icon = "👨‍💻",
                     title = "DEVELOPER",
-                    items = listOf("Pedro GM"),
+                    items = listOf("TeckelSoft", "Pedro GM"),
                     accentColor = Color(0xFF00FF88)
                 )
 
@@ -101,8 +101,8 @@ fun CreditsScreen(
                     icon = "🎮",
                     title = "INSPIRATION",
                     items = listOf(
-                        "Donkey Kong (1981) by Nintendo",
-                        "Atari 2600 Port by Coleco"
+                        "Classic arcade platformers",
+                        "Early-80s barrel-jumping games"
                     ),
                     accentColor = Color(0xFFFFD700)
                 )
@@ -121,7 +121,7 @@ fun CreditsScreen(
                     icon = "🔗",
                     title = "LINKS",
                     items = listOf(
-                        "github.com/pgm/catjumpbarrels",
+                        "github.com/PedroGM80/CatJumpsBarrels",
                         "License: MIT"
                     ),
                     accentColor = Color(0xFFAA88FF)
@@ -131,7 +131,7 @@ fun CreditsScreen(
                 Spacer(modifier = Modifier.height(4.dp))
                 
                 Text(
-                    text = "v1.0.0 • Thanks for playing!",
+                    text = "v1.4.0 • Thanks for playing!",
                     style = TextStyle(
                         fontFamily = GameFonts.GameFont,
                         fontSize = 10.sp,
