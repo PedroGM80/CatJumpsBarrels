@@ -30,3 +30,6 @@ rewrite_commits.sh
 
 # Builds web empaquetados
 /*.zip
+
+# Material de tienda generado (portadas, vídeos, zip)
+store/
