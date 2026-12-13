@@ -112,6 +112,7 @@
             var sdk = null;
             var playing = false;
             window.cjbPortal = {
+                onPortal: !!window.__cjbOnPortal,
                 gameplayStart: function () {
                     if (playing) return;
                     playing = true;

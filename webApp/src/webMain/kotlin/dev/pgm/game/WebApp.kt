@@ -35,7 +35,7 @@ import org.koin.compose.koinInject
  */
 @Composable
 fun WebApp() {
-    var currentScreen by remember { mutableStateOf(Screen.MENU) }
+    var currentScreen by remember { mutableStateOf(if (Portal.isActive) Screen.GAME else Screen.MENU) }
     LaunchedEffect(Unit) { Portal.loadingStop() }
     
     when (currentScreen) {

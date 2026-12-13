@@ -7,6 +7,7 @@ import kotlin.js.JsAny
  * Fuera de CrazyGames todas las llamadas son inofensivas: el shim no hace nada.
  */
 private external interface PortalBridge : JsAny {
+    val onPortal: Boolean
     fun gameplayStart()
     fun gameplayStop()
     fun midgame()
@@ -17,6 +18,9 @@ private external interface PortalBridge : JsAny {
 private external val portalBridge: PortalBridge
 
 object Portal {
+    /** true dentro de CrazyGames: allí el jugador entra directo a la partida, sin menú. */
+    val isActive: Boolean get() = runCatching { portalBridge.onPortal }.getOrDefault(false)
+
     /** El juego ya se ve (menú pintado): termina la medición de carga del portal. */
     fun loadingStop() = call { portalBridge.loadingStop() }
     fun gameplayStart() = call { portalBridge.gameplayStart() }
