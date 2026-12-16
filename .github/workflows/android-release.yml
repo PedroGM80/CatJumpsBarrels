@@ -4,8 +4,8 @@ name: Android release (AAB)
 # Secretos necesarios (Settings > Secrets and variables > Actions):
 #   CATJUMP_KEYSTORE_BASE64   keystore de subida en base64 (base64 -i upload.jks | pbcopy)
 #   CATJUMP_KEYSTORE_PASSWORD contraseña del keystore
-#   CATJUMP_KEY_ALIAS         alias de la clave
-#   CATJUMP_KEY_PASSWORD      contraseña de la clave
+#   CATJUMP_KEY_ALIAS         alias de la clave (opcional, por defecto catjump)
+#   CATJUMP_KEY_PASSWORD      contraseña de la clave (opcional, por defecto la del keystore)
 #   CATJUMP_ADMOB_APP_ID      ID de la app en AdMob (ca-app-pub-...~...)
 #   CATJUMP_ADMOB_INTERSTITIAL_ID  ID del bloque intersticial (ca-app-pub-.../...)
 on:
@@ -50,6 +50,9 @@ jobs:
           ADMOB_APP: ${{ secrets.CATJUMP_ADMOB_APP_ID }}
           ADMOB_INTER: ${{ secrets.CATJUMP_ADMOB_INTERSTITIAL_ID }}
         run: |
+          # PKCS12 (keytool actual) usa la misma contraseña para el almacén y la clave
+          KEY_ALIAS="${KEY_ALIAS:-catjump}"
+          KEY_PASS="${KEY_PASS:-$KS_PASS}"
           ./gradlew :androidApp:bundleRelease --no-daemon \
             -Pcatjump.keystore.file="$RUNNER_TEMP/upload.jks" \
             -Pcatjump.keystore.password="$KS_PASS" \
