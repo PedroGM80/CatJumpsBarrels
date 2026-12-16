@@ -1,0 +1,67 @@
+name: Android release (AAB)
+
+# Genera el AAB firmado para Google Play. Se lanza a mano desde la pestaña Actions.
+# Secretos necesarios (Settings > Secrets and variables > Actions):
+#   CATJUMP_KEYSTORE_BASE64   keystore de subida en base64 (base64 -i upload.jks | pbcopy)
+#   CATJUMP_KEYSTORE_PASSWORD contraseña del keystore
+#   CATJUMP_KEY_ALIAS         alias de la clave
+#   CATJUMP_KEY_PASSWORD      contraseña de la clave
+#   CATJUMP_ADMOB_APP_ID      ID de la app en AdMob (ca-app-pub-...~...)
+#   CATJUMP_ADMOB_INTERSTITIAL_ID  ID del bloque intersticial (ca-app-pub-.../...)
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Rama o etiqueta a compilar'
+        default: 'feat/android'
+
+permissions:
+  contents: read
+
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+      - uses: gradle/actions/setup-gradle@748248ddd2a24f49513d8f472f81c3a07d4d50e1 # v4.4.4
+      - name: Comprobar secretos
+        env:
+          KS: ${{ secrets.CATJUMP_KEYSTORE_BASE64 }}
+          AD: ${{ secrets.CATJUMP_ADMOB_APP_ID }}
+        run: |
+          [ -n "$KS" ] || { echo "Falta el secreto CATJUMP_KEYSTORE_BASE64"; exit 1; }
+          [ -n "$AD" ] || { echo "Falta el secreto CATJUMP_ADMOB_APP_ID"; exit 1; }
+      - name: Restaurar keystore
+        env:
+          KS: ${{ secrets.CATJUMP_KEYSTORE_BASE64 }}
+        run: echo "$KS" | base64 -d > "$RUNNER_TEMP/upload.jks"
+      - name: Compilar AAB firmado
+        env:
+          KS_PASS: ${{ secrets.CATJUMP_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.CATJUMP_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.CATJUMP_KEY_PASSWORD }}
+          ADMOB_APP: ${{ secrets.CATJUMP_ADMOB_APP_ID }}
+          ADMOB_INTER: ${{ secrets.CATJUMP_ADMOB_INTERSTITIAL_ID }}
+        run: |
+          ./gradlew :androidApp:bundleRelease --no-daemon \
+            -Pcatjump.keystore.file="$RUNNER_TEMP/upload.jks" \
+            -Pcatjump.keystore.password="$KS_PASS" \
+            -Pcatjump.keystore.alias="$KEY_ALIAS" \
+            -Pcatjump.keystore.keyPassword="$KEY_PASS" \
+            -Pcatjump.admob.appId="$ADMOB_APP" \
+            -Pcatjump.admob.interstitialId="$ADMOB_INTER"
+      - name: Borrar keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/upload.jks"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CatJumpBarrels-aab
+          path: androidApp/build/outputs/bundle/release/*.aab
+          retention-days: 30
