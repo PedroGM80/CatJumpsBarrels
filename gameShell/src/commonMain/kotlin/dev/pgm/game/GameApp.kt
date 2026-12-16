@@ -52,7 +52,8 @@ fun GameApp(platform: GamePlatform) {
                     MusicController.stopMusic()
                 }
             }
-            
+
+            Box(Modifier.fillMaxSize()) {
             MainMenuScreen(
                 onNavigateToGame = {
                     SoundPlayer.playMenuConfirm()
@@ -72,8 +73,22 @@ fun GameApp(platform: GamePlatform) {
                 controlsHint = if (platform.isTouchDevice()) "ON-SCREEN ARROWS TO MOVE • JUMP BUTTON TO JUMP"
                 else "USE ARROW KEYS TO MOVE • SPACE TO JUMP",
                 version = "v${platform.version}"
-                // onExit no se pasa en web - el botón EXIT no se mostrará
+                // Sin onExit: el botón EXIT no se muestra (en Android se sale con Atrás)
             )
+            // Cambiar el consentimiento de anuncios (obligatorio en el EEE si se pidió)
+            if (platform.privacyOptionsRequired()) {
+                Text(
+                    "AD PRIVACY",
+                    color = Color.White.copy(alpha = 0.5f),
+                    fontSize = 11.sp,
+                    fontFamily = GameFonts.GameFont,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(16.dp)
+                        .clickable { platform.showPrivacyOptions() }
+                )
+            }
+            }
         }
         
         Screen.GAME -> GameScreen(

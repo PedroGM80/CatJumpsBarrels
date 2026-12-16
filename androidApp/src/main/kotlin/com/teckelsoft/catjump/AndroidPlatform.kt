@@ -9,4 +9,8 @@ class AndroidPlatform(private val ads: AdManager) : GamePlatform {
     override val version: String get() = BuildConfig.VERSION_NAME
 
     override fun midgame() = ads.showInterstitialIfAllowed()
+
+    override fun privacyOptionsRequired(): Boolean = ads.privacyOptionsRequired()
+
+    override fun showPrivacyOptions() = ads.showPrivacyOptions()
 }
