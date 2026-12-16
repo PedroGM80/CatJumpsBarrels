@@ -11,7 +11,12 @@ val admobInterstitialId: String = (findProperty("catjump.admob.interstitialId") 
 
 android {
     namespace = "com.teckelsoft.catjump"
-    compileSdk = libs.versions.android.compileSdk.get().toInt()
+    // Compose 1.13 exige compilar contra la API 37.1 o superior
+    compileSdk {
+        version = release(libs.versions.android.compileSdk.get().toInt()) {
+            minorApiLevel = 2
+        }
+    }
 
     defaultConfig {
         applicationId = "com.teckelsoft.catjump"
