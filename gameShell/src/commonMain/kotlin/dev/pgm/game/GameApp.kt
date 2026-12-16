@@ -68,7 +68,10 @@ fun GameApp(platform: GamePlatform) {
                     SoundPlayer.playMenuConfirm()
                     MusicController.stopMusic()
                     currentScreen = Screen.CREDITS
-                }
+                },
+                controlsHint = if (platform.isTouchDevice()) "ON-SCREEN ARROWS TO MOVE • JUMP BUTTON TO JUMP"
+                else "USE ARROW KEYS TO MOVE • SPACE TO JUMP",
+                version = "v${platform.version}"
                 // onExit no se pasa en web - el botón EXIT no se mostrará
             )
         }
@@ -250,7 +253,8 @@ fun GameScreen(
         // Game renderer con sprites
         GameRenderer(
             state = gameState,
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier.fillMaxSize(),
+            showKeyboardHelp = !touchDevice
         )
         
         // Controles táctiles en móviles y tablets
@@ -263,7 +267,7 @@ fun GameScreen(
             Box(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .padding(12.dp)
+                    .padding(top = 64.dp, end = 12.dp)
                     .size(44.dp)
                     .background(Color.White.copy(alpha = 0.18f), RoundedCornerShape(10.dp))
                     .clickable {

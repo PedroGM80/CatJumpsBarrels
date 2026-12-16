@@ -6,5 +6,7 @@ import dev.pgm.game.GamePlatform
 class AndroidPlatform(private val ads: AdManager) : GamePlatform {
     override fun isTouchDevice(): Boolean = true
 
+    override val version: String get() = BuildConfig.VERSION_NAME
+
     override fun midgame() = ads.showInterstitialIfAllowed()
 }

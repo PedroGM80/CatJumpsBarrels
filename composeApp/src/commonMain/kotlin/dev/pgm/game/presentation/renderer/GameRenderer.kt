@@ -48,13 +48,13 @@ object GameColors {
 }
 
 @Composable
-fun GameRenderer(state: GameState, modifier: Modifier = Modifier) {
+fun GameRenderer(state: GameState, modifier: Modifier = Modifier, showKeyboardHelp: Boolean = true) {
     Box(modifier = modifier) {
         // Fondo: solo se recompone cuando cambia la ambientación (al cambiar de nivel).
         GameBackground(ambient = Color(state.design.ambientColor))
         GameCanvas(state)
         // El HUD solo recibe valores simples: se recompone únicamente cuando cambian.
-        HUD(score = state.score, highScore = state.highScore, level = state.level, lives = state.lives)
+        HUD(score = state.score, highScore = state.highScore, level = state.level, lives = state.lives, showKeyboardHelp = showKeyboardHelp)
         if (state.isGameOver) GameOverScreen(state.score)
         if (state.isWon) WinScreen(state.score)
         if (state.isPaused) PauseScreen()
@@ -119,7 +119,7 @@ private fun GameCanvas(state: GameState) {
 }
 
 @Composable
-private fun BoxScope.HUD(score: Int, highScore: Int, level: Int, lives: Int) {
+private fun BoxScope.HUD(score: Int, highScore: Int, level: Int, lives: Int, showKeyboardHelp: Boolean) {
     val hudStyle = TextStyle(fontWeight = FontWeight.Bold, fontFamily = GameFonts.GameFont)
     Column(modifier = Modifier.align(Alignment.TopStart).padding(GameConstants.HUD_PADDING.dp)) {
         Text("SCORE", style = hudStyle.copy(color = GameColors.textPrimary.copy(alpha = 0.7f), fontSize = GameConstants.HUD_SCORE_TITLE_SIZE.sp))
@@ -140,7 +140,8 @@ private fun BoxScope.HUD(score: Int, highScore: Int, level: Int, lives: Int) {
             }
         }
     }
-    Column(
+    // Ayuda de teclado: sobra en pantallas táctiles, que ya muestran los botones
+    if (showKeyboardHelp) Column(
         modifier = Modifier.align(Alignment.TopCenter).padding(top = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {

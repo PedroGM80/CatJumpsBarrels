@@ -10,6 +10,9 @@ interface GamePlatform {
 
     fun isTouchDevice(): Boolean
 
+    /** Versión que se muestra en el menú. */
+    val version: String get() = "1.4.0"
+
     /** El juego ya se ve: termina la medición de carga. */
     fun loadingStop() {}
 
