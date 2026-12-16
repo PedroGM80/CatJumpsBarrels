@@ -35,6 +35,8 @@ android {
         debug {
             manifestPlaceholders["admobAppId"] = "ca-app-pub-3940256099942544~3347511713"
             buildConfigField("String", "INTERSTITIAL_ID", "\"ca-app-pub-3940256099942544/1033173712\"")
+            // En depuración el intervalo es corto para poder probar el anuncio
+            buildConfigField("long", "AD_MIN_INTERVAL_MS", "20000L")
         }
         release {
             isMinifyEnabled = true
@@ -42,6 +44,7 @@ android {
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             manifestPlaceholders["admobAppId"] = admobAppId
             buildConfigField("String", "INTERSTITIAL_ID", "\"$admobInterstitialId\"")
+            buildConfigField("long", "AD_MIN_INTERVAL_MS", "180000L")
             // La firma de subida se configura en el Mac con catjump.keystore.* (ver docs/ANDROID.md)
             val storeFilePath = findProperty("catjump.keystore.file") as String?
             if (storeFilePath != null) {

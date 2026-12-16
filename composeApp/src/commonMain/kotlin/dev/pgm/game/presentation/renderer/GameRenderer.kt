@@ -55,8 +55,8 @@ fun GameRenderer(state: GameState, modifier: Modifier = Modifier, showKeyboardHe
         GameCanvas(state)
         // El HUD solo recibe valores simples: se recompone únicamente cuando cambian.
         HUD(score = state.score, highScore = state.highScore, level = state.level, lives = state.lives, showKeyboardHelp = showKeyboardHelp)
-        if (state.isGameOver) GameOverScreen(state.score)
-        if (state.isWon) WinScreen(state.score)
+        if (state.isGameOver) GameOverScreen(state.score, showKeyboardHelp)
+        if (state.isWon) WinScreen(state.score, showKeyboardHelp)
         if (state.isPaused) PauseScreen()
     }
 }
@@ -158,26 +158,26 @@ private fun BoxScope.HUD(score: Int, highScore: Int, level: Int, lives: Int, sho
 }
 
 @Composable
-private fun BoxScope.GameOverScreen(score: Int) {
+private fun BoxScope.GameOverScreen(score: Int, showKeyboardHelp: Boolean) {
     val screenStyle = TextStyle(fontWeight = FontWeight.Bold, fontFamily = GameFonts.GameFont)
     Column(modifier = Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
         Text("GAME OVER", style = screenStyle.copy(color = GameColors.textGameOver, fontSize = GameConstants.GAMEOVER_TITLE_SIZE.sp))
         Spacer(modifier = Modifier.height(16.dp))
         Text("Final Score: $score", style = screenStyle.copy(color = GameColors.textScore, fontSize = GameConstants.GAMEOVER_SCORE_SIZE.sp))
         Spacer(modifier = Modifier.height(24.dp))
-        Text("Press R to Restart", style = screenStyle.copy(color = GameColors.textPrimary.copy(alpha = 0.8f), fontSize = GameConstants.GAMEOVER_RESTART_SIZE.sp))
+        if (showKeyboardHelp) Text("Press R to Restart", style = screenStyle.copy(color = GameColors.textPrimary.copy(alpha = 0.8f), fontSize = GameConstants.GAMEOVER_RESTART_SIZE.sp))
     }
 }
 
 @Composable
-private fun BoxScope.WinScreen(score: Int) {
+private fun BoxScope.WinScreen(score: Int, showKeyboardHelp: Boolean) {
     val screenStyle = TextStyle(fontWeight = FontWeight.Bold, fontFamily = GameFonts.GameFont)
     Column(modifier = Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
         Text("YOU WIN!", style = screenStyle.copy(color = GameColors.textWin, fontSize = GameConstants.WIN_TITLE_SIZE.sp))
         Spacer(modifier = Modifier.height(16.dp))
         Text("Score: $score", style = screenStyle.copy(color = GameColors.textScore, fontSize = GameConstants.WIN_SCORE_SIZE.sp))
         Spacer(modifier = Modifier.height(24.dp))
-        Text("Press R to Play Again", style = screenStyle.copy(color = GameColors.textPrimary.copy(alpha = 0.8f), fontSize = 18.sp))
+        if (showKeyboardHelp) Text("Press R to Play Again", style = screenStyle.copy(color = GameColors.textPrimary.copy(alpha = 0.8f), fontSize = 18.sp))
     }
 }
 

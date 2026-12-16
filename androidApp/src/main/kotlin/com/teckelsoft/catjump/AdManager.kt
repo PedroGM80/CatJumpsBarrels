@@ -4,6 +4,7 @@ import android.app.Activity
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.util.Log
 import com.google.android.gms.ads.AdError
 import com.google.android.gms.ads.AdRequest
 import com.google.android.gms.ads.FullScreenContentCallback
@@ -18,7 +19,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Anuncios intersticiales de AdMob con consentimiento UMP (RGPD).
- * Se muestran solo al acabar una partida y como mucho uno cada [MIN_INTERVAL_MS].
+ * Se muestran solo al acabar una partida y como mucho uno cada BuildConfig.AD_MIN_INTERVAL_MS.
  */
 class AdManager(private val activity: Activity) {
 
@@ -63,10 +64,12 @@ class AdManager(private val activity: Activity) {
                 override fun onAdLoaded(ad: InterstitialAd) {
                     loading = false
                     interstitial = ad
+                    Log.d(TAG, "Intersticial cargado")
                 }
 
                 override fun onAdFailedToLoad(error: LoadAdError) {
                     loading = false
+                    Log.d(TAG, "Fallo al cargar: ${error.message}")
                     handler.postDelayed({ load() }, RETRY_MS)
                 }
             })
@@ -76,7 +79,7 @@ class AdManager(private val activity: Activity) {
     fun showInterstitialIfAllowed() {
         handler.post {
             val ad = interstitial ?: return@post load()
-            if (SystemClock.elapsedRealtime() - lastShownAt < MIN_INTERVAL_MS) return@post
+            if (SystemClock.elapsedRealtime() - lastShownAt < BuildConfig.AD_MIN_INTERVAL_MS) return@post
             ad.fullScreenContentCallback = object : FullScreenContentCallback() {
                 override fun onAdDismissedFullScreenContent() {
                     interstitial = null
@@ -89,12 +92,13 @@ class AdManager(private val activity: Activity) {
                 }
             }
             lastShownAt = SystemClock.elapsedRealtime()
+            Log.d(TAG, "Mostrando intersticial")
             ad.show(activity)
         }
     }
 
     private companion object {
-        const val MIN_INTERVAL_MS = 180_000L
+        const val TAG = "CatJumpAds"
         const val RETRY_MS = 30_000L
     }
 }
