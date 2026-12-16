@@ -10,12 +10,8 @@ App nativa en `androidApp/`, gratis y con anuncios intersticiales de AdMob.
 
 ## Anuncios
 - Depuración: IDs de prueba de Google y un intervalo de 20 s entre anuncios.
-- Versión: como mucho un anuncio cada 3 minutos. Los IDs reales van en `~/.gradle/gradle.properties` (no en el repo):
-
-```
-catjump.admob.appId=ca-app-pub-...~...
-catjump.admob.interstitialId=ca-app-pub-.../...
-```
+- Versión: como mucho un anuncio cada 3 minutos, con los IDs reales de `androidApp/build.gradle.kts`.
+- AdMob: app `ca-app-pub-5136674103545496~3820819644`, bloque intersticial «Fin de partida» `ca-app-pub-5136674103545496/3411745204`.
 
 ## Firma
 La clave de subida no va en el repo. En `~/.gradle/gradle.properties`:

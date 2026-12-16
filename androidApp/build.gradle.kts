@@ -3,11 +3,9 @@ plugins {
     alias(libs.plugins.composeCompiler)
 }
 
-// IDs de AdMob de prueba de Google; los reales se pasan en gradle.properties (no van al repo).
-val admobAppId: String = (findProperty("catjump.admob.appId") as String?)
-    ?: "ca-app-pub-3940256099942544~3347511713"
-val admobInterstitialId: String = (findProperty("catjump.admob.interstitialId") as String?)
-    ?: "ca-app-pub-3940256099942544/1033173712"
+// IDs reales de AdMob (van dentro del APK, no son secretos). La depuración usa los de prueba de Google.
+val admobAppId = "ca-app-pub-5136674103545496~3820819644"
+val admobInterstitialId = "ca-app-pub-5136674103545496/3411745204"
 
 android {
     namespace = "com.teckelsoft.catjump"
