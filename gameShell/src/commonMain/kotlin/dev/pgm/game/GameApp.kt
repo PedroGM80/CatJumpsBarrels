@@ -216,6 +216,8 @@ fun GameScreen(
             .focusRequester(focusRequester)
             .focusable()
             .onKeyEvent { event ->
+                // Atrás lo gestiona PlatformBackHandler; si se consume aquí no le llega
+                if (event.key == Key.Back) return@onKeyEvent false
                 when (event.type) {
                     KeyEventType.KeyDown -> {
                         input = handleKeyDown(event.key, input)
