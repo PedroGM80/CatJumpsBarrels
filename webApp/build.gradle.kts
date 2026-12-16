@@ -60,6 +60,7 @@ kotlin {
             implementation(project(":data"))
             implementation(project(":presentation"))
             implementation(project(":composeApp"))
+            implementation(project(":gameShell"))
         }
     }
 }
