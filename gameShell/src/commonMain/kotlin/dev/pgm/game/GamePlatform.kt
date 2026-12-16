@@ -22,4 +22,9 @@ interface GamePlatform {
 
     /** Hueco para un anuncio entre partidas. La plataforma decide si toca. */
     fun midgame() {}
+
+    /** true si hay que ofrecer al jugador cambiar su consentimiento de anuncios (RGPD). */
+    fun privacyOptionsRequired(): Boolean = false
+
+    fun showPrivacyOptions() {}
 }
