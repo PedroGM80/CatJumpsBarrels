@@ -1,6 +1,8 @@
 package dev.pgm.game
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.*
@@ -31,12 +33,13 @@ import dev.pgm.game.presentation.loop.runFixedStepGameLoop
 import org.koin.compose.koinInject
 
 /**
- * Aplicación web principal con navegación completa.
+ * Aplicación del juego con navegación completa, compartida por web y Android.
+ * Lo que cambia entre plataformas (portal, anuncios, táctil) llega en [platform].
  */
 @Composable
-fun WebApp() {
-    var currentScreen by remember { mutableStateOf(if (Portal.isActive) Screen.GAME else Screen.MENU) }
-    LaunchedEffect(Unit) { Portal.loadingStop() }
+fun GameApp(platform: GamePlatform) {
+    var currentScreen by remember { mutableStateOf(if (platform.startInGame) Screen.GAME else Screen.MENU) }
+    LaunchedEffect(Unit) { platform.loadingStop() }
     
     when (currentScreen) {
         Screen.MENU -> {
@@ -49,7 +52,8 @@ fun WebApp() {
                     MusicController.stopMusic()
                 }
             }
-            
+
+            Box(Modifier.fillMaxSize()) {
             MainMenuScreen(
                 onNavigateToGame = {
                     SoundPlayer.playMenuConfirm()
@@ -65,12 +69,30 @@ fun WebApp() {
                     SoundPlayer.playMenuConfirm()
                     MusicController.stopMusic()
                     currentScreen = Screen.CREDITS
-                }
-                // onExit no se pasa en web - el botón EXIT no se mostrará
+                },
+                controlsHint = if (platform.isTouchDevice()) "ON-SCREEN ARROWS TO MOVE • JUMP BUTTON TO JUMP"
+                else "USE ARROW KEYS TO MOVE • SPACE TO JUMP",
+                version = "v${platform.version}"
+                // Sin onExit: el botón EXIT no se muestra (en Android se sale con Atrás)
             )
+            // Cambiar el consentimiento de anuncios (obligatorio en el EEE si se pidió)
+            if (platform.privacyOptionsRequired()) {
+                Text(
+                    "AD PRIVACY",
+                    color = Color.White.copy(alpha = 0.5f),
+                    fontSize = 11.sp,
+                    fontFamily = GameFonts.GameFont,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(16.dp)
+                        .clickable { platform.showPrivacyOptions() }
+                )
+            }
+            }
         }
         
-        Screen.GAME -> WebGameScreen(
+        Screen.GAME -> GameScreen(
+            platform = platform,
             onBack = { 
                 currentScreen = Screen.MENU 
             },
@@ -80,6 +102,7 @@ fun WebApp() {
         )
         
         Screen.HIGH_SCORES -> {
+            PlatformBackHandler { currentScreen = Screen.MENU }
             HighScoresScreen(
                 onNavigateBack = {
                     SoundPlayer.playMenuSelect()
@@ -89,6 +112,7 @@ fun WebApp() {
         }
         
         Screen.CREDITS -> {
+            PlatformBackHandler { currentScreen = Screen.MENU }
             CreditsScreen(
                 onNavigateBack = {
                     SoundPlayer.playMenuSelect()
@@ -103,7 +127,8 @@ enum class Screen {
     MENU, GAME, HIGH_SCORES, CREDITS
 }
 @Composable
-fun WebGameScreen(
+fun GameScreen(
+    platform: GamePlatform,
     onBack: () -> Unit,
     onNavigateToHighScores: () -> Unit
 ) {
@@ -114,7 +139,7 @@ fun WebGameScreen(
     var input by remember { mutableStateOf(GameInput()) }
     var showQuitMenu by remember { mutableStateOf(false) }
     val focusRequester = remember { FocusRequester() }
-    val touchDevice = remember { isTouchDevice() }
+    val touchDevice = remember { platform.isTouchDevice() }
     var animationsLoaded by remember { mutableStateOf(AnimationProvider.isLoaded()) }
     
     // Cargar animaciones primero
@@ -168,19 +193,30 @@ fun WebGameScreen(
     LaunchedEffect(gameState.isGameOver) {
         if (gameState.isGameOver) {
             viewModel.checkIfHighScore()
-            Portal.midgame()
+            platform.midgame()
         }
     }
 
     // Avisar al portal de cuándo se está jugando de verdad (para no poner anuncios en mitad)
     val playing = !gameState.isPaused && !gameState.isGameOver && !gameState.isWon && !showQuitMenu
     LaunchedEffect(playing) {
-        if (playing) Portal.gameplayStart() else Portal.gameplayStop()
+        if (playing) platform.gameplayStart() else platform.gameplayStop()
     }
     DisposableEffect(Unit) {
-        onDispose { Portal.gameplayStop() }
+        onDispose { platform.gameplayStop() }
     }
     
+    // Atrás del sistema (Android): en partida abre o cierra la pausa, como Escape;
+    // con la partida acabada vuelve al menú
+    PlatformBackHandler {
+        if (gameState.isGameOver || gameState.isWon) {
+            onBack()
+            return@PlatformBackHandler
+        }
+        showQuitMenu = !showQuitMenu
+        if (showQuitMenu != gameState.isPaused) viewModel.togglePause()
+    }
+
     // Game loop a paso fijo sincronizado con el refresco de pantalla
     val currentInput by rememberUpdatedState(input)
     LaunchedEffect(animationsLoaded) {
@@ -195,6 +231,8 @@ fun WebGameScreen(
             .focusRequester(focusRequester)
             .focusable()
             .onKeyEvent { event ->
+                // Atrás lo gestiona PlatformBackHandler; si se consume aquí no le llega
+                if (event.key == Key.Back) return@onKeyEvent false
                 when (event.type) {
                     KeyEventType.KeyDown -> {
                         input = handleKeyDown(event.key, input)
@@ -232,12 +270,31 @@ fun WebGameScreen(
         // Game renderer con sprites
         GameRenderer(
             state = gameState,
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier.fillMaxSize(),
+            showKeyboardHelp = !touchDevice
         )
         
         // Controles táctiles en móviles y tablets
         if (touchDevice && !gameState.isGameOver && !gameState.isWon && !showQuitMenu) {
             TouchControls { change -> input = change(input) }
+        }
+
+        // Botón de pausa en pantalla (en táctil no hay tecla Escape)
+        if (touchDevice && !gameState.isGameOver && !gameState.isWon && !showQuitMenu) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = 64.dp, end = 12.dp)
+                    .size(44.dp)
+                    .background(Color.White.copy(alpha = 0.18f), RoundedCornerShape(10.dp))
+                    .clickable {
+                        showQuitMenu = true
+                        if (!gameState.isPaused) viewModel.togglePause()
+                    },
+                contentAlignment = Alignment.Center
+            ) {
+                Text("II", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+            }
         }
 
         // Botón de retorno al menú (visible al perder o al ganar; en móvil no hay tecla R)
@@ -350,7 +407,7 @@ fun WebGameScreen(
                     
                     Spacer(modifier = Modifier.height(32.dp))
                     
-                    Text(
+                    if (!touchDevice) Text(
                         "Press ESC to resume",
                         style = TextStyle(
                             color = Color.White.copy(alpha = 0.5f),

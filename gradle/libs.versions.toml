@@ -1,4 +1,13 @@
 [versions]
+# Android
+agp = "9.4.1"
+android-compileSdk = "37"
+android-minSdk = "24"
+android-targetSdk = "36"
+activity-compose = "1.13.0"
+play-services-ads = "25.5.0"
+ump = "4.0.0"
+
 # Core & Kotlin
 kotlin = "2.5.0"
 kotlinx-coroutines = "1.11.0"
@@ -58,6 +67,11 @@ koin-compose-viewmodel = { module = "io.insert-koin:koin-compose-viewmodel", ver
 coil-compose = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil" }
 coil-compose-core = { module = "io.coil-kt.coil3:coil-compose-core", version.ref = "coil" }
 
+# Android
+androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activity-compose" }
+play-services-ads = { module = "com.google.android.gms:play-services-ads", version.ref = "play-services-ads" }
+ump = { module = "com.google.android.ump:user-messaging-platform", version.ref = "ump" }
+
 # Testing
 junit = { module = "junit:junit", version.ref = "junit" }
 
@@ -66,3 +80,5 @@ composeMultiplatform = { id = "org.jetbrains.compose", version.ref = "composeMul
 composeCompiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 kotlinMultiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
+androidKmpLibrary = { id = "com.android.kotlin.multiplatform.library", version.ref = "agp" }
+androidApplication = { id = "com.android.application", version.ref = "agp" }

@@ -20,6 +20,6 @@ fun main() {
 
     // Sin contenedor explícito: Compose ocupa el <body>. Funciona igual en JS y Wasm.
     ComposeViewport {
-        WebApp()
+        GameApp(WebPlatform)
     }
 }

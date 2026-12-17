@@ -20,17 +20,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.pgm.game.input.GameInput
-import kotlin.js.JsAny
-
-private external interface BrowserNavigator : JsAny {
-    val maxTouchPoints: Int
-}
-
-@JsName("navigator")
-private external val browserNavigator: BrowserNavigator
-
-/** true si el navegador tiene pantalla táctil (móvil, tablet, portátil táctil). */
-fun isTouchDevice(): Boolean = runCatching { browserNavigator.maxTouchPoints > 0 }.getOrDefault(false)
 
 /**
  * Cruceta y botón de salto en pantalla para jugar en el móvil.

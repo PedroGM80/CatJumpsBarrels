@@ -36,7 +36,9 @@ fun MainMenuScreen(
     onNavigateToHighScores: () -> Unit,
     onNavigateToCredits: () -> Unit,
     onExit: (() -> Unit)? = null,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    controlsHint: String = "USE ARROW KEYS TO MOVE • SPACE TO JUMP",
+    version: String = "v1.0.0"
 ) {
     var showExitConfirmation by remember { mutableStateOf(false) }
 
@@ -117,7 +119,7 @@ fun MainMenuScreen(
 
         // Versión
         Text(
-            text = "v1.0.0",
+            text = version,
             style = TextStyle(
                 fontFamily = GameFonts.GameFont,
                 fontSize = 10.sp,
@@ -130,7 +132,7 @@ fun MainMenuScreen(
 
         // Instrucciones
         Text(
-            text = "USE ARROW KEYS TO MOVE • SPACE TO JUMP",
+            text = controlsHint,
             style = TextStyle(
                 fontFamily = GameFonts.GameFont,
                 fontSize = 10.sp,
