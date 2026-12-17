@@ -116,7 +116,10 @@ object MusicPlayer {
                     .setTransferMode(AudioTrack.MODE_STREAM)
                     .setBufferSizeInBytes(SAMPLE_RATE * BYTES_PER_SAMPLE / 4)
                     .build()
-            } catch (e: Exception) {
+            } catch (e: UnsupportedOperationException) {
+                playing.set(false)
+                return@Thread
+            } catch (e: IllegalArgumentException) {
                 playing.set(false)
                 return@Thread
             }

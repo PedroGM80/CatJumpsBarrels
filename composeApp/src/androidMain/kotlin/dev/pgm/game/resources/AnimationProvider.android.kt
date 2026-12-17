@@ -8,6 +8,7 @@ import dev.pgm.game.model.entities.PlayerState
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import org.jetbrains.compose.resources.ExperimentalResourceApi
+import org.jetbrains.compose.resources.MissingResourceException
 import android.graphics.BitmapFactory
 
 /**
@@ -58,35 +59,29 @@ actual object AnimationProvider {
     @OptIn(ExperimentalResourceApi::class)
     private suspend fun loadCatFrames(animName: String, frameCount: Int): List<ImageBitmap> {
         return (1..frameCount).mapNotNull { i ->
-            try {
-                val paddedNum = i.toString().padStart(2, '0')
-                val path = "drawable/cat_${animName}_$paddedNum.png"
-                loadImage(path)
-            } catch (e: Exception) {
-                println("Error loading cat frame: cat_${animName}_$i - ${e.message}")
-                null
-            }
+            val paddedNum = i.toString().padStart(2, '0')
+            loadImage("drawable/cat_${animName}_$paddedNum.png")
         }
     }
 
     @OptIn(ExperimentalResourceApi::class)
     private suspend fun loadBossFrames(animName: String, frameCount: Int): List<ImageBitmap> {
         return (1..frameCount).mapNotNull { i ->
-            try {
-                val paddedNum = i.toString().padStart(2, '0')
-                val path = "drawable/dog_${animName}_$paddedNum.png"
-                loadImage(path)
-            } catch (e: Exception) {
-                println("Error loading boss frame: dog_${animName}_$i - ${e.message}")
-                null
-            }
+            val paddedNum = i.toString().padStart(2, '0')
+            loadImage("drawable/dog_${animName}_$paddedNum.png")
         }
     }
 
     @OptIn(ExperimentalResourceApi::class)
-    private suspend fun loadImage(path: String): ImageBitmap {
-        val bytes = Res.readBytes(path)
-        return BitmapFactory.decodeByteArray(bytes, 0, bytes.size).asImageBitmap()
+    /** Devuelve null si el recurso falta o no se puede decodificar (sin tragarse la cancelación). */
+    private suspend fun loadImage(path: String): ImageBitmap? {
+        val bytes = try {
+            Res.readBytes(path)
+        } catch (e: MissingResourceException) {
+            println("Missing image resource: $path - ${e.message}")
+            return null
+        }
+        return BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
     }
 
     actual fun getCatAnimations(): Map<PlayerState, List<ImageBitmap>> {

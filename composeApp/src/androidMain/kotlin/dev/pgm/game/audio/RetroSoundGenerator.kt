@@ -146,8 +146,12 @@ object RetroSoundGenerator {
             try {
                 val samples = generator()
                 playBuffer(samples)
-            } catch (e: Exception) {
-                // Silently ignore audio errors
+            } catch (e: IllegalStateException) {
+                // Audio no disponible: se ignora en silencio
+            } catch (e: IllegalArgumentException) {
+                // Parámetros de audio no soportados por el dispositivo
+            } catch (e: UnsupportedOperationException) {
+                // AudioTrack no soportado
             }
         }.start()
     }
@@ -177,8 +181,14 @@ object RetroSoundGenerator {
             track.play()
             Thread.sleep(unsigned.size * 1000L / SAMPLE_RATE.toLong() + 50)
             track.release()
-        } catch (e: Exception) {
+        } catch (e: IllegalStateException) {
             // Audio no disponible
+        } catch (e: IllegalArgumentException) {
+            // Parámetros de audio no soportados por el dispositivo
+        } catch (e: UnsupportedOperationException) {
+            // AudioTrack no soportado
+        } catch (e: InterruptedException) {
+            Thread.currentThread().interrupt()
         }
     }
 
