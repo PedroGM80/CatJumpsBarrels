@@ -1,6 +1,6 @@
 [versions]
 # Android
-agp = "9.4.1"
+agp = "9.5.3"
 android-compileSdk = "37"
 android-minSdk = "24"
 android-targetSdk = "36"
