@@ -45,9 +45,25 @@ kotlin {
             // Serialization
             implementation(libs.kotlinx.serialization.json)
         }
+        commonMain.dependencies {
+            // Ranking mundial (Firebase por REST)
+            implementation(libs.ktor.client.core)
+        }
+        commonTest.dependencies {
+            implementation(libs.kotlin.test)
+        }
+        androidMain.dependencies {
+            implementation(libs.ktor.client.okhttp)
+        }
+        jsMain.dependencies {
+            implementation(libs.ktor.client.js)
+        }
+        wasmJsMain.dependencies {
+            implementation(libs.ktor.client.js)
+        }
         
         jvmMain.dependencies {
-            // JVM-specific dependencies if needed
+            implementation(libs.ktor.client.okhttp)
         }
 
     }

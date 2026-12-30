@@ -44,6 +44,9 @@ fun HighScoresScreen(
 ) {
     val viewModel: HighScoresViewModel = koinInject()
     val uiState by viewModel.uiState.collectAsState()
+    val worldState by viewModel.worldState.collectAsState()
+    var showWorld by remember { mutableStateOf(false) }
+    val shownState = if (showWorld) worldState else uiState
 
     Box(modifier = modifier.fillMaxSize()) {
         // Fondo con gradiente
@@ -75,9 +78,30 @@ fun HighScoresScreen(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             // Título animado
-            AnimatedScreenTitle(text = "HIGH SCORES", icon = "★")
+            AnimatedScreenTitle(text = if (showWorld) "WORLD SCORES" else "HIGH SCORES", icon = "★")
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(16.dp))
+
+            if (viewModel.worldEnabled) {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    ArcadeButton(
+                        text = "LOCAL",
+                        icon = if (showWorld) "○" else "●",
+                        color = Color(0xFFFFD700),
+                        onClick = { showWorld = false }
+                    )
+                    ArcadeButton(
+                        text = "WORLD",
+                        icon = if (showWorld) "●" else "○",
+                        color = Color(0xFF00FF88),
+                        onClick = {
+                            showWorld = true
+                            viewModel.loadWorldScores()
+                        }
+                    )
+                }
+                Spacer(modifier = Modifier.height(16.dp))
+            }
 
             // Cabecera de la tabla
             TableHeader()
@@ -85,7 +109,7 @@ fun HighScoresScreen(
             Spacer(modifier = Modifier.height(8.dp))
 
             // Contenido basado en el estado
-            when (val state = uiState) {
+            when (val state = shownState) {
                 is HighScoresUiState.Loading -> {
                     Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
                         CircularProgressIndicator(
