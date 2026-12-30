@@ -5,7 +5,7 @@ android-compileSdk = "37"
 android-minSdk = "24"
 android-targetSdk = "36"
 activity-compose = "1.13.0"
-play-services-ads = "25.5.0"
+play-services-ads = "25.6.0"
 ump = "4.0.0"
 
 # Core & Kotlin
