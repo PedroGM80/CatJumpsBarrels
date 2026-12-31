@@ -1,5 +1,6 @@
 package dev.pgm.game.presentation.viewmodel
 
+import dev.pgm.game.domain.usecase.GetGlobalTopScoresUseCase
 import dev.pgm.game.domain.usecase.GetTop40ScoresUseCase
 import dev.pgm.game.model.entities.HighScore
 import dev.pgm.game.presentation.mapper.toHighScore
@@ -13,11 +14,19 @@ import kotlinx.coroutines.launch
  * Gestiona la carga y visualización de los top 40 mejores puntajes.
  */
 class HighScoresViewModel(
-    private val getTop40ScoresUseCase: GetTop40ScoresUseCase
+    private val getTop40ScoresUseCase: GetTop40ScoresUseCase,
+    private val getGlobalTopScoresUseCase: GetGlobalTopScoresUseCase? = null
 ) : BaseViewModel() {
 
     private val _uiState = MutableStateFlow<HighScoresUiState>(HighScoresUiState.Loading)
     val uiState: StateFlow<HighScoresUiState> = _uiState.asStateFlow()
+
+    private val _worldState = MutableStateFlow<HighScoresUiState>(HighScoresUiState.Loading)
+    /** Ranking mundial (Firebase). */
+    val worldState: StateFlow<HighScoresUiState> = _worldState.asStateFlow()
+
+    /** false si el juego no tiene ranking mundial configurado: la pantalla no enseña el botón. */
+    val worldEnabled: Boolean get() = getGlobalTopScoresUseCase?.isEnabled == true
 
     init {
         loadHighScores()
@@ -35,6 +44,18 @@ class HighScoresViewModel(
             } catch (e: Exception) {
                 _uiState.value = HighScoresUiState.Error(e.message ?: "Unknown error")
             }
+        }
+    }
+
+    /** Carga el ranking mundial. Sin red queda vacío. */
+    fun loadWorldScores() {
+        val useCase = getGlobalTopScoresUseCase ?: return
+        coroutineScope.launch {
+            _worldState.value = HighScoresUiState.Loading
+            val scores = useCase(40).map {
+                HighScore(playerName = it.playerName, score = it.score, timestamp = 0L, formattedDate = "WORLD")
+            }
+            _worldState.value = HighScoresUiState.Success(scores)
         }
     }
 }

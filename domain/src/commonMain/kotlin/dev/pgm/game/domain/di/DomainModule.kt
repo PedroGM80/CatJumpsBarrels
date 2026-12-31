@@ -30,4 +30,8 @@ val domainModule = module {
     factoryOf(::GetTop40ScoresUseCase)
     factoryOf(::CheckHighScoreUseCase)
     factoryOf(::SaveHighScoreUseCase)
+
+    // Ranking mundial
+    factoryOf(::SubmitGlobalScoreUseCase)
+    factoryOf(::GetGlobalTopScoresUseCase)
 }

@@ -14,9 +14,9 @@ val presentationModule = module {
     // ViewModels (Singletons)
     single {
         GameViewModelComplete(
-            get(), get(), get(), get(), get(), get(), get()
+            get(), get(), get(), get(), get(), get(), get(), get()
         )
     }
     singleOf(::MainMenuViewModel)
-    singleOf(::HighScoresViewModel)
+    single { HighScoresViewModel(get(), get()) }
 }

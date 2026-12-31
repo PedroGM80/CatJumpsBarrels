@@ -44,7 +44,8 @@ class GameViewModelComplete(
     private val spawnBarrelUseCase: SpawnBarrelUseCase,
     private val updateParticlesUseCase: UpdateParticlesUseCase,
     private val checkHighScoreUseCase: CheckHighScoreUseCase,
-    private val saveHighScoreUseCase: SaveHighScoreUseCase
+    private val saveHighScoreUseCase: SaveHighScoreUseCase,
+    private val submitGlobalScoreUseCase: SubmitGlobalScoreUseCase? = null
 ) : BaseViewModel() {
 
     private val _gameState = MutableStateFlow(
@@ -226,9 +227,12 @@ class GameViewModelComplete(
      */
     fun saveHighScore(playerName: String, onSaved: () -> Unit) {
         coroutineScope.launch {
-            saveHighScoreUseCase(playerName, _pendingScore.value)
+            val score = _pendingScore.value
+            saveHighScoreUseCase(playerName, score)
             _showHighScoreDialog.value = false
             onSaved()
+            // Ranking mundial: si no hay red, se queda en el local y ya está.
+            submitGlobalScoreUseCase?.invoke(playerName, score)
         }
     }
 
