@@ -1,0 +1,6 @@
+---
+# La API key web de Firebase es pública por diseño (va dentro del juego en Android, escritorio y web).
+# Está restringida en Google Cloud a Identity Toolkit, Secure Token y Firestore; los datos los protegen
+# las reglas de firebase/firestore.rules. Solo se excluye este archivo de configuración.
+exclude_paths:
+  - 'data/src/commonMain/kotlin/dev/pgm/game/data/remote/FirebaseConfig.kt'
