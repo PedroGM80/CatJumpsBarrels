@@ -57,7 +57,7 @@ jobs:
           ffmpeg -loglevel error -y -f x11grab -draw_mouse 0 -framerate 30 -video_size ${CJB_DEMO_W}x${CJB_DEMO_H} -i :99 \
             -t "$SECS" -c:v libx264 -preset veryfast -crf 20 -pix_fmt yuv420p "$OUT"
           ls -l "$OUT"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.name }}
           path: ${{ matrix.name }}.mp4
@@ -78,7 +78,7 @@ jobs:
         run: |
           cd webApp/build/dist/composeWebCompatibility/productionExecutable
           zip -qr "$GITHUB_WORKSPACE/CatJumpBarrels-web.zip" . -x '*.map'
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: web
           path: CatJumpBarrels-web.zip
